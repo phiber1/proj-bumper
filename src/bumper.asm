@@ -1039,7 +1039,8 @@ snd_up:                                 ; (five notes up through the climb:
                 BEEP    1,670
                 fcb     1,SND_REST
                 fdb     FRAME_CYCLES,0
-                fcb     0
+                BEEP    3,560           ; (and a high one at the top, till
+                fcb     0               ; ... the notes down begin)
 snd_down:                               ; (and five down to the landing)
                 BEEP    1,670
                 fcb     1,SND_REST
@@ -4317,7 +4318,8 @@ b2_b1:          stx     b2_x
                 rts
 
 ; res_draw: the cars in reserve: a little red car, and how many
-res_draw:       ldx     #TXT_AT(55,PF_BYTES+1)
+res_draw:       ldx     #TXT_AT(55,PF_BYTES+2)  ; (the car and its digit
+                                        ; ... centered in the column)
                 ldab    #14
                 stab    as_h
                 ldd     #mini_car
@@ -4344,7 +4346,7 @@ rd_f1:          ldab    #ROW_BYTES
                 bls     rd_f3
                 ldaa    #9
 rd_f3:          adda    #'0'
-                ldx     #TXT_AT(60,PF_BYTES+3)  ; (right of the car)
+                ldx     #TXT_AT(60,PF_BYTES+4)  ; (right of the car)
                 jsr     txt_char
                 ldaa    #' '            ; (where a second digit was)
                 jmp     txt_char
