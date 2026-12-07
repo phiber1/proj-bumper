@@ -407,6 +407,7 @@ lp_f1a:         jsr     paint_all       ; ... painted, and crash on the
                 jsr     sequence        ; (the season's end, the game's)
                 jsr     warn            ; (the road out ahead)
                 jsr     gm_frame        ; (the status column)
+                jsr     engine          ; (the engine's rumble)
                 if      DEBUG
                 ldd     FRC             ; (its cost, to the debug log)
                 subd    rd_t0
@@ -5169,6 +5170,53 @@ thump:          tst     th_t            ; (one thump, then none a moment:
                 jsr     snd_play
                 pulx
 th_r:           rts
+; engine: the engine's rumble, under every other sound: low noise (a
+; random speaker bit ~220 times a second), rougher going up the road,
+; lower dropping back, idling at the pump; none in the PLAYER ONE pause,
+; while the car's gone, at GAME OVER.  The other sounds take over (it's
+; the lowest priority) and it comes back when they're done.
+ENG_HALF        equ     4000            ; (cycles a noise bit: cruising,
+ENG_UP          equ     3300            ; ... going up, dropping back,
+ENG_DOWN        equ     4800            ; ... idling)
+ENG_IDLE        equ     5800
+engine:         ldaa    sq_st           ; (none: the pause, GAME OVER, the
+                cmpa    #SQ_READY       ; ... car gone)
+                beq     eg_off
+                cmpa    #SQ_OVER
+                beq     eg_off
+                ldx     #objs
+                ldaa    O_ST,x
+                cmpa    #ST_LIVE
+                bne     eg_off
+                ldd     snd_ptr         ; (nothing playing: it starts)
+                bne     eg_f1
+                ldx     #snd_engine
+                clra
+                jsr     snd_play
+                rts
+eg_f1:          subd    #snd_engine+6   ; (playing: its pitch by his move)
+                bne     eg_r
+                ldd     #ENG_IDLE
+                tst     sq_st
+                bne     eg_f2
+                ldd     #ENG_HALF
+                ldab    pl_jy
+                beq     eg_f3
+                bmi     eg_up
+                ldd     #ENG_DOWN
+                bra     eg_f2
+eg_up:          ldd     #ENG_UP
+                bra     eg_f2
+eg_f3:          ldd     #ENG_HALF
+eg_f2:          std     snd_half        ; (one STD: the interrupt sees both)
+eg_r:           rts
+eg_off:         ldd     snd_ptr         ; (playing: off)
+                subd    #snd_engine+6
+                bne     eg_r
+                jmp     snd_stop
+snd_engine:     fcb     255,SND_NOISE   ; (8.5 s, then again)
+                fdb     ENG_HALF,0
+                fcb     0
 snd_thump:      BEEP    1,4000          ; (a low tone, 56 Hz, two updates: a
                 fcb     0               ; ... thump)
 snd_tick:       BEEP    1,700
