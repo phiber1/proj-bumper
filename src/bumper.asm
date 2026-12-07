@@ -5170,15 +5170,16 @@ thump:          tst     th_t            ; (one thump, then none a moment:
                 jsr     snd_play
                 pulx
 th_r:           rts
-; engine: the engine's rumble, under every other sound: low noise (a
-; random speaker bit ~220 times a second), rougher going up the road,
-; lower dropping back, idling at the pump; none in the PLAYER ONE pause,
+; engine: the engine's rumble, under every other sound: a very low tone,
+; each turn of the speaker a click (an engine's cylinders firing): 30 Hz
+; cruising, revving to 40 going up the road, 24 dropping back, idling at
+; 18 at the pump; none in the PLAYER ONE pause,
 ; while the car's gone, at GAME OVER.  The other sounds take over (it's
 ; the lowest priority) and it comes back when they're done.
-ENG_HALF        equ     4000            ; (cycles a noise bit: cruising,
-ENG_UP          equ     3300            ; ... going up, dropping back,
-ENG_DOWN        equ     4800            ; ... idling)
-ENG_IDLE        equ     5800
+ENG_HALF        equ     14915           ; (its half periods: cruising,
+ENG_UP          equ     11186           ; ... going up, dropping back,
+ENG_DOWN        equ     18643           ; ... idling)
+ENG_IDLE        equ     24858
 engine:         ldaa    sq_st           ; (none: the pause, GAME OVER, the
                 cmpa    #SQ_READY       ; ... car gone)
                 beq     eg_off
@@ -5214,7 +5215,7 @@ eg_off:         ldd     snd_ptr         ; (playing: off)
                 subd    #snd_engine+6
                 bne     eg_r
                 jmp     snd_stop
-snd_engine:     fcb     255,SND_NOISE   ; (8.5 s, then again)
+snd_engine:     fcb     255,SND_TONE    ; (8.5 s, then again)
                 fdb     ENG_HALF,0
                 fcb     0
 snd_thump:      BEEP    1,4000          ; (a low tone, 56 Hz, two updates: a
