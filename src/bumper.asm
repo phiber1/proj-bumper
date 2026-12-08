@@ -1181,8 +1181,9 @@ em_nx:          ldx     ob_p
                 bne     em_b1
                 jmp     dm_move
 
-; en_enter: X = an enemy: in from the top, unless the player's up there
-; or another car is (then soon: tried again)
+; en_enter: X = an enemy: in from the top, unless another car is up
+; there, or the player is right below where it would come in (then soon:
+; tried again)
 en_enter:       ldaa    #8
                 staa    O_T,x
                 stx     ob_q            ; (only onto the open road)
@@ -1195,12 +1196,7 @@ en_enter:       ldaa    #8
                 jsr     ee_narrow       ; (the narrow paths: now and then,
                 bcc     ee_ok           ; ... one at a time, onto a path)
                 rts
-ee_ok:          ldaa    objs+O_Y
-                cmpa    #YOFF+48
-                bcc     ee_ok2
-                rts
-ee_ok2:
-                stx     ob_q            ; (none of the others near the top)
+ee_ok:          stx     ob_q            ; (none of the others near the top)
                 ldx     #objs+OB_SIZE
 ee_b1:          cpx     ob_q
                 beq     ee_n1
@@ -1209,7 +1205,9 @@ ee_b1:          cpx     ob_q
                 bne     ee_n1
                 ldaa    O_Y,x
                 cmpa    #YOFF+CAR_H+4
-                bcs     ee_r2
+                bcc     ee_n1
+                ldx     ob_q            ; (one is: not now)
+                rts
 ee_n1:          ldab    #OB_SIZE
                 abx
                 cpx     #en_end
@@ -1227,7 +1225,29 @@ ee_f0b:         adda    #14
 ee_f0:          ldab    O_W,x
                 lsrb
                 sba
-ee_f0a:         clrb
+ee_f0a:         ldab    objs+O_Y        ; (he's near the top: only clear
+                cmpb    #YOFF+48        ; ... of him across, else soon)
+                bcc     ee_f0c
+                staa    bt_n
+                ldab    O_W,x           ; (the centers apart)
+                lsrb
+                aba
+                staa    bt_m
+                ldaa    objs+O_W
+                lsra
+                adda    objs+O_X
+                suba    bt_m
+                bcc     ee_f0d
+                nega
+ee_f0d:         staa    bt_m
+                ldaa    O_W,x           ; (at least the half widths and 4)
+                adda    objs+O_W
+                lsra
+                adda    #4
+                cmpa    bt_m
+                bhi     ee_r
+                ldaa    bt_n
+ee_f0c:         clrb
                 std     O_X,x
                 ldaa    #YOFF-CAR_H+6   ; (most of it above the top)
                 std     O_Y,x
@@ -2465,7 +2485,37 @@ cr_n1:          ldab    #OB_SIZE
                 abx
                 cpx     #en_end
                 bne     cr_b1
-                rts
+                ldx     #DROP           ; the dropper over the water (the
+                ldaa    O_ST,x          ; ... narrow paths', the chasm's:
+                cmpa    #ST_LIVE        ; ... its middle): it bursts too,
+                bne     cr_r            ; ... no credit
+                ldab    O_Y,x
+                subb    #YOFF-CAR_H/2
+                bcs     cr_r
+                jsr     pat_line
+                cmpa    #P_CHASM
+                bcs     cr_r
+                cmpa    #P_END
+                bcs     cr_f3
+                cmpa    #P_ONLYL
+                bcs     cr_r
+cr_f3:          ldab    #PF_BYTES
+                mul
+                addd    #pat_all
+                std     cg_t
+                ldx     #DROP
+                ldab    O_W,x
+                lsrb
+                addb    O_X,x
+                lsrb
+                lsrb
+                ldx     cg_t
+                abx
+                tst     0,x
+                beq     cr_r
+                ldx     #DROP
+                jmp     en_boom
+cr_r:           rts
 
 s_crash:        fcc     "CRASH"
                 fcb     0
@@ -2627,6 +2677,7 @@ un_f1:          ldaa    O_DX,x          ; (its bytes)
                 decb
                 jsr     un_dash
                 bcs     un_no2
+                ldx     ob_q            ; (un_dash took X)
                 ldaa    r_l0            ; (back to +YOFF for the places)
                 adda    #YOFF
                 staa    r_l0

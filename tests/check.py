@@ -5,6 +5,8 @@ VMC10 for Linux emulator (its tests/headless).  make check runs it.
   screen   the screen, byte for byte, against a model built from memory
            (the road from the ring of rows, each car laid in from its
            shape): on the open road, in a jump, on the narrow paths
+  landing  the screen, update by update, after a jump lands on a car
+           in the upper right (his car redrawn where the burst leaves it)
   bumps    no two cars left overlapping after the bumps (400 updates)
   wrap     the road's row numbers kept from 65,536 (all of them moved on
            to just short of it, then 40 seconds more: the game goes on)
@@ -96,6 +98,23 @@ def t_screen():
         bad = screen_bad(m, shp)
         check('screen', not bad, f'{what} (frame {f}): {len(bad)} bytes off' + (f', first {bad[:3]}' if bad else ''))
 
+def t_landing():
+    o0, o1 = SYM['objs'], SYM['objs'] + OB
+    def p(a, v): return f'poke:{a:04X},{v:02X}'
+    pk = [p(o0, 64), p(o0+2, 44)] + [p(o0+k, 0) for k in range(4, 8)] + \
+         [p(o1+eq('O_ST'), 1), p(o1, 64), p(o1+2, 44), p(o1+eq('O_VIS'), 0xFF)] + [p(o1+k, 0) for k in range(4, 8)] + \
+         [p(SYM['pl_jt'], 3), p(SYM['gm_res'], 9)]
+    shp = min(v for k, v in SYM.items() if k.startswith('shp_'))
+    regs = [(0x4000, 6144), (SYM['ring'], 256), (SYM['rd_base'], 2), (SYM['objs'], NOBJ*OB),
+            (SYM['pat_all'], NPAT*24 + 2*NPAT), (shp, SYM['shp_large'] + 4*12*8 - shp), (SYM['sq_st'], 1)]
+    cmds = ['frames:600', f'until:{at("lp_end")}'] + pk
+    for k in range(16): cmds += [f'until:{at("lp_end")},1'] + [f'mem:{a:04X},{n}' for a, n in regs]
+    ms = mems(run(cmds)); worst = 0
+    for k in range(16):
+        m = dict(zip(('scr', 'ring', 'base', 'objs', 'pat', 'shp', 'sq'), ms[k*7:(k+1)*7]))
+        worst = max(worst, len(screen_bad(m, shp)))
+    check('landing', worst == 0, f'16 updates after landing on a car: at most {worst} bytes off')
+
 def t_bumps():
     cmds = ['frames:400', f'until:{at("lp_end")}']
     for k in range(400): cmds += [f'until:{at("lp_end")},1', f'mem:{at("objs")},{5*OB}']
@@ -152,6 +171,6 @@ def t_cost():
 
 if __name__ == '__main__':
     if not os.path.exists(HEADLESS): sys.exit(f'no {HEADLESS}: build the VMC10 for Linux emulator')
-    for t in (t_screen, t_bumps, t_wrap, t_hiscore, t_cost): t()
+    for t in (t_screen, t_landing, t_bumps, t_wrap, t_hiscore, t_cost): t()
     print(f'{sum(results)} of {len(results)} checks passed')
     sys.exit(0 if all(results) else 1)
