@@ -63,13 +63,13 @@
   <div class="tag">
     <div class="kicker">An Abene game for the TRS-80 MC-10</div>
     <h1>BUMPER JUMPER: Bump them off the road,<br>jump the gaps, land on whatever's below you.</h1>
-    <p>A car game where the road scrolls up the screen at 30 updates a second, in four-color graphics, on an MC-10 with the 8K internal RAM mod and the MCX32-SD card interface.</p>
+    <p>An action-packed highway survival game that puts the pedal to the metal!</p>
   </div>
   <div class="strip">
     <figure><img src="img/title.png" alt="The title screen"><figcaption>The title screen</figcaption></figure>
     <figure><img src="img/play.png" alt="The open road"><figcaption>The open road: enemies keep pace</figcaption></figure>
     <figure><img src="img/jump.png" alt="A jump"><figcaption>In the air: steer, then land</figcaption></figure>
-    <figure><img src="img/narrow.png" alt="The narrow paths"><figcaption>The narrow paths over the water</figcaption></figure>
+    <figure><img src="img/narrow.png" alt="The narrow paths"><figcaption>The bridges over the water</figcaption></figure>
   </div>
 </header>
 
@@ -81,7 +81,7 @@
     </section>
     <section>
       <h2>Getting started</h2>
-      <p>Needs a TRS-80 MC-10 with the 8K internal RAM mod and the MCX32-SD card interface. Copy <code>BUMPER.BIN</code> to the SD card, then type <code>LOADM"BUMPER"</code> and <code>EXEC</code>. Or use the VMC10 for Linux emulator with <code>--mcx32sd --8k</code>.</p>
+      <p>Requires a TRS-80 MC-10 with the 8K internal RAM mod and the MCX32-SD card interface. Copy <code>BUMPER.BIN</code> to the SD card, then type <code>RUNM"BUMPER"</code>. Or use the VMC10 for Linux emulator with <code>--mcx32sd --8k</code>.</p>
       <p>Press <kbd>SPACE</kbd> at the title screen to play. Wait a while and you'll see a demo; <kbd>SPACE</kbd> starts a game from there too.</p>
     </section>
     <section>
@@ -107,8 +107,8 @@
       <h2>The road</h2>
       <ul>
         <li>Each season starts on a long open road. Its edges are deadly for everyone.</li>
-        <li>Then the road splits into narrow paths over the water. Some break for a stretch: jump them. Some end altogether, too far to jump, so switch paths before they do.</li>
-        <li>Three quick beeps and a flashing <b>!</b> warn you that the path you're on is about to run out.</li>
+        <li>Then the road splits into narrow unfinished bridge paths over the water. There are drop-outs that must be jumped over, and spots where the bridge is completely out, too far to jump!</li>
+        <li>Three quick beeps and a flashing <b>!</b> warn you that the bridge you're on is about to run out.</li>
         <li>A stretch of empty road leads to the gas pump, where your tank fills and the season's bonus is counted.</li>
         <li>Summer and winter take turns. In winter the road is icy, and cars slide farther when they bump.</li>
       </ul>
@@ -121,7 +121,7 @@
         <tr><td>The dropper, landed on</td><td>500</td></tr>
         <tr><td>The season's bonus, for each car destroyed</td><td>100 to 500</td></tr>
       </table>
-      <p style="margin-top:5px">The season's bonus is 100 a car in the first season, 200 in the second, and so on up to 500 from the fifth. You start with three cars and earn another every 5,000 points (up to nine in reserve). The high score is kept on the SD card in <code>BUMPER.HI</code>.</p>
+      <p style="margin-top:5px">The season's bonus is 100 a car in the first season, 200 in the second, and so on up to 500 from the fifth and beyond. You start with three cars and earn another every 5,000 points (up to nine in reserve). The high score is kept on the SD card in <code>BUMPER.HI</code>.</p>
     </section>
     <section>
       <div class="box">
@@ -129,7 +129,6 @@
         <ul>
           <li>Hit a car from the side nearer the middle of the road, and it goes toward the bank.</li>
           <li>A heavy car is better jumped on than shoved.</li>
-          <li>When the warning sounds, look ahead for a path that keeps going, and jump across to it.</li>
           <li>There's a secret 5,000-point bonus. We're not saying how.</li>
         </ul>
       </div>

@@ -12,8 +12,7 @@ interface. You can also use the
 
 ## Playing
 
-Copy `BUMPER.BIN` (in `release/`) to the SD card, then `LOADM"BUMPER"`
-and `EXEC`. Press SPACE at the title screen to play. Wait a while and a
+Copy `BUMPER.BIN` (in `release/`) to the SD card, then `RUNM"BUMPER"`. Press SPACE at the title screen to play. Wait a while and a
 demo plays; SPACE starts a game from there too. `release/bumper.pdf` is
 a one-page guide to the game.
 
