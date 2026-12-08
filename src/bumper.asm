@@ -4768,7 +4768,15 @@ pll_f1:
                 jsr     txt_str2
                 ldx     #TXT_AT(154,PF_BYTES+2)
                 ldd     #s_over
-                jmp     txt_str2
+                jsr     txt_str2
+                jsr     snd_stop        ; the GAME OVER tune (SPACE ends
+                ldaa    #$FF            ; ... it: then a new game)
+                staa    hn_sp
+                ldx     #tune_over
+                jsr     tune2
+                ldaa    frame_count     ; (the updates on from now: a
+                staa    rd_next         ; ... long tune's no backlog)
+                rts
 s_game:         fcc     "GAME"
                 fcb     0
 s_over:         fcc     "OVER"
