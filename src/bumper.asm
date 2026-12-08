@@ -2824,14 +2824,15 @@ cr_f0:          ldaa    O_T,x
                 bra     cr_en
 cr_f0a:         clr     O_VIS,x
                 bra     cr_en
-cr_f1:          tst     O_SAFE,x
-                bne     cr_en
-                tst     sq_st           ; (at the pump: none)
+cr_f1:          tst     sq_st           ; (at the pump: none)
                 bne     cr_en
                 tst     pl_jt           ; (in the air: none)
                 bne     cr_en
-                ldaa    O_HIT,x         ; (blue under him, or the dropper,
-                oraa    pl_kill         ; ... a mine)
+                clra                    ; (the dropper, a mine: not while
+                tst     O_SAFE,x        ; ... he's new; blue under him,
+                bne     cr_f1a          ; ... always)
+                ldaa    pl_kill
+cr_f1a:         oraa    O_HIT,x
                 beq     cr_en
                 ldaa    #ST_GONE
                 staa    O_ST,x
