@@ -12,7 +12,10 @@ interface. You can also use the
 
 ## Playing
 
-Copy `BUMPER.BIN` to the SD card, then `LOADM"BUMPER"` and `EXEC`.
+Copy `BUMPER.BIN` (in `release/`) to the SD card, then `LOADM"BUMPER"`
+and `EXEC`. Press SPACE at the title screen to play. Wait a while and a
+demo plays; SPACE starts a game from there too. `release/bumper.pdf` is
+a one-page guide to the game.
 
 **Controls:**
 
@@ -61,7 +64,9 @@ cd proj-bumper
 make            # build/bumper.bin
 make run        # run it in VMC10 (an SD folder in build/sd)
 make check      # headless checks (needs VMC10's tests/headless)
-make release    # release/BUMPER.BIN (no test keys)
+make release    # release/: BUMPER.BIN (no test keys) and bumper.pdf
+make shots      # the one-pager's pictures (docs/img), from the emulator
+make docs       # docs/bumper.pdf from docs/onepager.html (Chromium)
 ```
 
 ## How it draws

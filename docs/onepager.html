@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bumper Jumper</title>
+<!-- The one-pager: "make docs" renders it to docs/bumper.pdf (US Letter)
+     with headless Chromium; the pictures come from tools/shots.py. -->
+<style>
+  @page { size: 8.5in 11in; margin: 0; }
+  :root {
+    --water: #2323d8; --deep: #12127a; --road: #2fc23a; --gold: #f4ee6a; --red: #c42828;
+    --ink: #1c2030; --soft: #5a6078; --paper: #fbfaf6; --tint: #eef0fb; --warm: #fbf3e2;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 8.5in; height: 11in; overflow: hidden; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 9pt/1.34 "Noto Sans", "DejaVu Sans", sans-serif;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    display: flex; flex-direction: column;
+  }
+  /* the header: the water, the road's green edge below */
+  header {
+    background: var(--water); color: #fff; flex-shrink: 0;
+    padding: 0.24in 0.5in 0.16in; border-bottom: 0.1in solid var(--road);
+  }
+  .tag .kicker { color: var(--gold); font-weight: 700; letter-spacing: 0.16em; font-size: 8pt; text-transform: uppercase; }
+  .tag h1 { font: 800 16pt/1.15 "Noto Sans Display", "Noto Sans", sans-serif; margin: 3px 0 4px; }
+  .tag p { color: #d4d6f6; font-size: 9.2pt; }
+  .strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.14in; margin-top: 0.14in; }
+  figure img { width: 100%; display: block; image-rendering: pixelated; border: 2px solid var(--deep); }
+  figcaption { font-size: 7.6pt; color: #c8caf0; margin-top: 3px; text-align: center; }
+
+  main { flex: 1; min-height: 0; overflow: hidden; display: grid; grid-template-columns: 1fr 1fr; gap: 0.28in; padding: 0.18in 0.5in 0.06in; }
+  section { margin-bottom: 0.12in; }
+  h2 {
+    font: 800 11pt/1.2 "Noto Sans Display", "Noto Sans", sans-serif; letter-spacing: 0.04em;
+    color: var(--red); text-transform: uppercase; margin: 0 0 5px;
+  }
+  p + p { margin-top: 5px; }
+  ul { list-style: none; }
+  li { padding-left: 13px; position: relative; margin-bottom: 3px; }
+  li::before { content: ""; position: absolute; left: 1px; top: 0.52em; width: 6px; height: 6px; background: var(--gold); border: 1px solid #b8a440; transform: rotate(45deg); }
+  .keys { width: 100%; border-collapse: collapse; margin-top: 2px; }
+  .keys td { padding: 3px 6px 3px 0; vertical-align: top; }
+  .keys td:first-child { white-space: nowrap; font-weight: 700; width: 1.0in; }
+  kbd {
+    display: inline-block; min-width: 1.6em; padding: 0 4px; text-align: center;
+    font: 700 8.4pt/1.5 "DejaVu Sans Mono", monospace; background: #fff;
+    border: 1px solid #b8bcc8; border-bottom-width: 2px; border-radius: 3px;
+  }
+  .box { background: var(--tint); border-left: 4px solid var(--water); padding: 7px 10px; }
+  .warm { background: var(--warm); border-left-color: var(--red); }
+  .score { width: 100%; border-collapse: collapse; }
+  .score td { padding: 3px 0; border-bottom: 1px solid #e2e3ea; }
+  .score td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding-left: 8px; }
+  code { font: 8.6pt "DejaVu Sans Mono", monospace; background: #fff; border: 1px solid #dcdee6; padding: 0 3px; border-radius: 2px; }
+  footer { flex-shrink: 0; padding: 0.08in 0 0.22in; color: var(--soft); font-size: 7.8pt; display: flex; justify-content: space-between; border-top: 1px solid #e2e3ea; margin: 0 0.5in; }
+</style>
+</head>
+<body>
+<header>
+  <div class="tag">
+    <div class="kicker">An Abene game for the TRS-80 MC-10</div>
+    <h1>BUMPER JUMPER: Bump them off the road,<br>jump the gaps, land on whatever's below you.</h1>
+    <p>A car game where the road scrolls up the screen at 30 updates a second, in four-color graphics, on an MC-10 with the 8K internal RAM mod and the MCX32-SD card interface.</p>
+  </div>
+  <div class="strip">
+    <figure><img src="img/title.png" alt="The title screen"><figcaption>The title screen</figcaption></figure>
+    <figure><img src="img/play.png" alt="The open road"><figcaption>The open road: enemies keep pace</figcaption></figure>
+    <figure><img src="img/jump.png" alt="A jump"><figcaption>In the air: steer, then land</figcaption></figure>
+    <figure><img src="img/narrow.png" alt="The narrow paths"><figcaption>The narrow paths over the water</figcaption></figure>
+  </div>
+</header>
+
+<main>
+  <div>
+    <section class="box warm">
+      <h2>The idea</h2>
+      <p>The enemy cars' job is to stay with you and shove you off the road. Your job is to shove them first, into the banks and the water, or to jump and come down right on top of them. Make it through a season to the gas pump, fill your tank, and collect a bonus for every car you've taken out.</p>
+    </section>
+    <section>
+      <h2>Getting started</h2>
+      <p>Needs a TRS-80 MC-10 with the 8K internal RAM mod and the MCX32-SD card interface. Copy <code>BUMPER.BIN</code> to the SD card, then type <code>LOADM"BUMPER"</code> and <code>EXEC</code>. Or use the VMC10 for Linux emulator with <code>--mcx32sd --8k</code>.</p>
+      <p>Press <kbd>SPACE</kbd> at the title screen to play. Wait a while and you'll see a demo; <kbd>SPACE</kbd> starts a game from there too.</p>
+    </section>
+    <section>
+      <h2>Controls</h2>
+      <table class="keys">
+        <tr><td><kbd>W</kbd> <kbd>Z</kbd></td><td>Up and down the road.</td></tr>
+        <tr><td><kbd>A</kbd> <kbd>S</kbd></td><td>Left and right.</td></tr>
+        <tr><td><kbd>SPACE</kbd></td><td>Jump. You can steer while you're in the air and choose exactly where to come down.</td></tr>
+      </table>
+      <p style="margin-top:5px">A joystick works too, through a PiKey-10.</p>
+    </section>
+    <section>
+      <h2>The cars</h2>
+      <ul>
+        <li><b>Light cars</b> are easy to shove, and fly a long way when you hit them.</li>
+        <li><b>Heavy cars</b> barely move, and you bounce back off them.</li>
+        <li><b>The dropper</b> is the big one. It gets in front of you and drops mines. Touch it or a mine and you crash, but land a jump on it for 500. Mines destroy any car that runs into them.</li>
+      </ul>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>The road</h2>
+      <ul>
+        <li>Each season starts on a long open road. Its edges are deadly for everyone.</li>
+        <li>Then the road splits into narrow paths over the water. Some break for a stretch: jump them. Some end altogether, too far to jump, so switch paths before they do.</li>
+        <li>Three quick beeps and a flashing <b>!</b> warn you that the path you're on is about to run out.</li>
+        <li>A stretch of empty road leads to the gas pump, where your tank fills and the season's bonus is counted.</li>
+        <li>Summer and winter take turns. In winter the road is icy, and cars slide farther when they bump.</li>
+      </ul>
+    </section>
+    <section>
+      <h2>Scoring</h2>
+      <table class="score">
+        <tr><td>A bump</td><td>10</td></tr>
+        <tr><td>An enemy car destroyed (bumped off the road, or landed on)</td><td>100</td></tr>
+        <tr><td>The dropper, landed on</td><td>500</td></tr>
+        <tr><td>The season's bonus, for each car destroyed</td><td>100 to 500</td></tr>
+      </table>
+      <p style="margin-top:5px">The season's bonus is 100 a car in the first season, 200 in the second, and so on up to 500 from the fifth. You start with three cars and earn another every 5,000 points (up to nine in reserve). The high score is kept on the SD card in <code>BUMPER.HI</code>.</p>
+    </section>
+    <section>
+      <div class="box">
+        <h2 style="color:var(--water)">Hints</h2>
+        <ul>
+          <li>Hit a car from the side nearer the middle of the road, and it goes toward the bank.</li>
+          <li>A heavy car is better jumped on than shoved.</li>
+          <li>When the warning sounds, look ahead for a path that keeps going, and jump across to it.</li>
+          <li>There's a secret 5,000-point bonus. We're not saying how.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</main>
+<footer><span>BUMPER JUMPER &middot; An Abene game &middot; Public domain (Unlicense)</span><span>github.com/phiber1/proj-bumper</span></footer>
+</body>
+</html>

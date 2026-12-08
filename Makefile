@@ -7,7 +7,11 @@
 #   make run             run it in the emulator (an SD folder: build/sd)
 #   make check           headless checks (needs the VMC10 for Linux emulator)
 #   make DEBUG=0         release build: no debug-port writes, no test keys
-#   make release         release/: the release build (BUMPER.BIN)
+#   make docs            docs/bumper.pdf, the one-pager (headless Chromium;
+#                        its pictures: make shots)
+#   make release         release/: the release build (BUMPER.BIN) and the
+#                        one-pager
+#   make run-release     run release/BUMPER.BIN in the emulator
 
 ENGINE  ?= engine
 VMC10   ?= $(HOME)/vmc10-linux
@@ -62,14 +66,31 @@ run: build/bumper.bin
 check: build/bumper.bin
 	nice -n 19 python3 tests/check.py
 
-release:
-	$(MAKE) DEBUG=0 build/bumper.bin
+# The one-pager: docs/onepager.html -> docs/bumper.pdf (headless Chromium;
+# the pictures in docs/img come from tools/shots.py: make shots)
+CHROME  ?= chromium
+docs: docs/bumper.pdf
+docs/bumper.pdf: docs/onepager.html $(wildcard docs/img/*.png) | build
+	$(CHROME) --headless --disable-gpu --no-pdf-header-footer \
+	    --user-data-dir=$(abspath build/chrome) --print-to-pdf=$@ $<
+shots: build/bumper.bin
+	VMC10=$(VMC10) nice -n 19 python3 tools/shots.py
+
+# The release: a DEBUG=0 build and the one-pager, in release/ (kept in
+# the repository)
+release: docs/bumper.pdf
+	$(MAKE) --no-print-directory DEBUG=0 build/bumper.bin
 	mkdir -p release
 	cp build/bumper.bin release/BUMPER.BIN
-	$(MAKE) build/bumper.bin
+	cp docs/bumper.pdf release/bumper.pdf
+	$(MAKE) --no-print-directory build/bumper.bin
+run-release:
+	mkdir -p build/sd-release
+	cp release/BUMPER.BIN build/sd-release/BUMPER.BIN
+	$(EMU) --mcx32sd --8k --sd build/sd-release --type 'LOADM"BUMPER"\nEXEC\n'
 
 clean:
 	rm -rf build
 
-.PHONY: all run check release clean
+.PHONY: all run check docs shots release run-release clean
 .PRECIOUS: build/bumper.s build/bumper.p
