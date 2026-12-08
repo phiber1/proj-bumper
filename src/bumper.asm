@@ -5487,21 +5487,27 @@ bn_b2:          ldx     bn_g            ; (each row, two lines: what's there
 bn_r:           rts
 s_p1:           fcc     "PLAYER ONE"
                 fcb     0
-; horn: beep beep, each a dyad (G and B together: a car's horn), as
-; Geode Runner's jingle plays its chord: two phase counters, the speaker
-; taking each one's top bit in turn, 60 cycles a loop, the CPU wholly on
-; it (all else is still in the pause).  In pieces of HN_CHUNK loops, the
-; interrupts let in between (the frame tick catches up: a piece is well
-; under the 32K cycles it can be late)
-HN_G4           equ     1722            ; (phase steps: f * 65536 * 60 /
-HN_B4           equ     2170            ; ... 894886)
-HN_BEEP         equ     2000            ; (loops: 14,915 a second: 0.13 s)
-HN_GAP          equ     1700
-HN_CHUNK        equ     400
+; horn: beep beep, each a dyad (G and B together: a car's horn); tune2
+; plays any tune so (MCPHREAK's square tones): two phase counters, the
+; speaker taking each one's top bit in turn, HN_L cycles a loop.  Never a
+; break in the waves: interrupts off for the whole tune, SPACE read in
+; the loop itself (its column strobed throughout), the frame timer started
+; afresh after (the frame count stands still while it plays)
+HN_L            equ     67              ; (cycles a loop: 13,357 a second)
+HN_G4           equ     1924            ; (phase steps: f * 65536 * HN_L /
+HN_B4           equ     2423            ; ... 894886)
+HN_BEEP         equ     1790            ; (loops: 0.13 s)
+HN_GAP          equ     1520
 horn:           ldx     #horn_tab       ; (not listening for SPACE)
                 clr     hn_sp
 tune2:                                  ; X = a tune: carry set if SPACE
-hn_b1:          stx     hn_p            ; ... (hn_sp: listened for) ended it
+                sei                     ; ... (hn_sp: listened for) ended it
+                ldaa    #$FF-$80        ; (SPACE's column)
+                staa    P1DAT
+                ldaa    vdg_shadow
+                anda    #~VDG_SND&$FF
+                staa    hn_v
+hn_b1:          stx     hn_p
                 ldd     4,x             ; (0 loops: the end)
                 beq     hn_r
                 std     hn_n
@@ -5512,56 +5518,56 @@ hn_b1:          stx     hn_p            ; ... (hn_sp: listened for) ended it
                 ldd     #0
                 std     hn_a1
                 std     hn_a2
-hn_b2:          ldd     hn_n            ; (a piece at a time; SPACE looked
-                subd    #HN_CHUNK       ; ... for after each, if listening)
-                bcs     hn_f1
-                std     hn_n
-                ldx     #HN_CHUNK
-                bsr     hn_run
-                jsr     hn_key
-                bcs     hn_rsp
-                bra     hn_b2
-hn_f1:          ldx     hn_n            ; (what's left)
+                ldab    #$21            ; (BRN: SPACE not looked at)
+                tst     hn_sp
                 beq     hn_f2
-                bsr     hn_run
-hn_f2:          jsr     hn_key
-                bcc     hn_f3
-hn_rsp:         ldaa    vdg_shadow      ; (SPACE: the tune ends)
-                staa    VDG
-                sec
-                rts
-; hn_key: carry set if listening for SPACE (hn_sp) and it's pressed anew
-hn_key:         tst     hn_sp
-                beq     hk_no
-                jsr     kbd_read
-                ldab    joy
-                andb    #J_FIRE
-                beq     hk_up
+                ldaa    KBD             ; (listening: SPACE up, then a
+                bita    #$08            ; ... press ends it; held from
+                bne     hn_f1           ; ... before, not a press)
                 tst     pl_fk
-                bne     hk_no
-                sec
-                rts
-hk_up:          clr     pl_fk
-hk_no:          clc
-                rts
-hn_f3:          ldx     hn_p
+                bne     hn_f2
+                bra     hn_rsp
+hn_f1:          clr     pl_fk
+                ldab    #$27            ; (BEQ: it is)
+hn_f2:          stab    hn_kb
+                ldx     hn_n
+                bsr     hn_run
+                bcs     hn_rsp
+                ldx     hn_p
                 ldab    #6
                 abx
                 bra     hn_b1
-hn_r:           ldaa    vdg_shadow      ; (the speaker as it was)
-                staa    VDG
-                clc
-                rts
-hn_run:         sei                     ; X = loops
+hn_r:           clc
+                bra     hn_f3
+hn_rsp:         sec                     ; (SPACE: the tune ends)
+hn_f3:          tpa
+                psha
+                ldaa    #$FF            ; (the columns off, the speaker as
+                staa    P1DAT           ; ... it was)
                 ldaa    vdg_shadow
-                anda    #~VDG_SND&$FF
-                staa    hn_v
+                staa    VDG
+                ldaa    TCSR            ; (the frame timer afresh: a frame
+                ldd     FRC             ; ... from now; a stale match
+                addd    #FRAME_CYCLES   ; ... cleared)
+                std     OCR
+                ldd     #FRAME_CYCLES
+                std     snd_facc
+                std     snd_tt
+                std     fi_step
+                pula
+                tap
+                cli
+                rts
+hn_run:                                 ; X = loops: carry set if SPACE
 hn_b3:          ldd     hn_a1           ; 5
                 addd    hn_i1           ; 6
                 std     hn_a1           ; 5
                 anda    #VDG_SND        ; 2
                 oraa    hn_v            ; 4
                 staa    VDG             ; 4
+                ldaa    KBD             ; 4
+                bita    #$08            ; 2
+hn_kb:          beq     hn_kp           ; 3  (patched: BEQ or BRN)
                 ldd     hn_a2           ; 5
                 addd    hn_i2           ; 6
                 std     hn_a2           ; 5
@@ -5569,8 +5575,10 @@ hn_b3:          ldd     hn_a1           ; 5
                 oraa    hn_v            ; 4
                 staa    VDG             ; 4
                 dex                     ; 3
-                bne     hn_b3           ; 3
-                cli
+                bne     hn_b3           ; 3  (67)
+                clc
+                rts
+hn_kp:          sec
                 rts
 horn_tab:       fdb     HN_G4, HN_B4, HN_BEEP   ; beep
                 fdb     0, 0, HN_GAP
