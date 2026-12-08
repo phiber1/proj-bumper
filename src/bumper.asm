@@ -143,6 +143,7 @@ ap_out          rmb     1
 ap_e            rmb     2
 ap_rt           rmb     1
 ap_mx           rmb     1               ; road_run's most steps
+ap_cd           rmb     1               ; updates till a jump by choice
 #include "bumper_big.inc"
                                         ; (the big car's stores: code, in
                                         ; ... the low segment)
@@ -863,7 +864,11 @@ dt_r:           rts
 ; dropper.  One lane's road looked at each update
 AP_HOME         equ     Y_MAX-30        ; (its own line, with none to chase)
 AP_TOP          equ     YOFF+64         ; (the highest it chases to)
-autopilot:      clr     ap_out
+autopilot:      clr     ap_out          ; (ap_out: 1 a jump it must make,
+                tst     ap_cd           ; ... 2 one by choice: not till
+                beq     au_c0           ; ... ap_cd's run out)
+                dec     ap_cd
+au_c0:
                 ldab    ap_k            ; (the next lane's road ahead)
                 incb
                 cmpb    #3
@@ -938,7 +943,37 @@ au_n4:          cmpa    #8
                 bcs     au_n5
                 inc     ap_out
 au_n5:          jmp     au_water
-au_wide:        dec     ap_rt           ; the open road: an enemy to chase
+au_wide:        ldx     #DROP           ; the dropper about: under it, a
+                ldaa    O_ST,x          ; ... jump, and steered onto it in
+                cmpa    #ST_LIVE        ; ... the air (500)
+                bne     au_wd
+                ldaa    O_W,x
+                lsra
+                adda    O_X,x
+                suba    #W_PLAYER/2
+                staa    ap_tx
+                ldaa    O_Y,x
+                tst     pl_jt
+                bne     au_d1
+                ldaa    #AP_TOP
+au_d1:          staa    ap_ty
+                tst     pl_jt
+                bne     au_d2
+                ldaa    ap_tx
+                suba    objs+O_X
+                bcc     au_d3
+                nega
+au_d3:          cmpa    #4
+                bcc     au_d2
+                ldaa    objs+O_Y
+                suba    O_Y,x
+                bcs     au_d2
+                cmpa    #70
+                bcc     au_d2
+                ldaa    #2
+                staa    ap_out
+au_d2:          jmp     au_water
+au_wd:          dec     ap_rt           ; the open road: an enemy to chase
                 bne     au_w1           ; ... (another, now and then)
                 jsr     rnd2
                 anda    #15
@@ -1013,7 +1048,8 @@ au_w5:          cmpa    #4
                 jsr     rnd2
                 anda    #3
                 bne     au_water
-                inc     ap_out
+                ldaa    #2
+                staa    ap_out
 au_water:       tst     pl_jt           ; the water just ahead: a jump
                 bne     au_steer
                 ldaa    objs+O_X
@@ -1028,19 +1064,22 @@ au_water:       tst     pl_jt           ; the water just ahead: a jump
                 jsr     road_run
                 tsta
                 bne     au_mines
-                inc     ap_out
-au_mines:       ldx     #DROP           ; the dropper, its mines ahead
-au_m1:          ldaa    O_ST,x          ; ... in its way: a jump
+                ldaa    ap_out
+                oraa    #1
+                staa    ap_out
+au_mines:       ldx     #MINE1          ; a mine ahead in its way: steered
+au_m1:          ldaa    O_ST,x          ; ... round; near, a jump
                 cmpa    #ST_LIVE
                 bne     au_m2
                 ldaa    O_W,x
                 lsra
                 adda    O_X,x
+                staa    ap_n            ; (its middle)
                 suba    objs+O_X
                 suba    #W_PLAYER/2
                 bcc     au_m1a
                 nega
-au_m1a:         cmpa    #10             ; (near across; ahead, or beside)
+au_m1a:         cmpa    #10
                 bcc     au_m2
                 ldaa    objs+O_Y
                 adda    #8
@@ -1048,7 +1087,23 @@ au_m1a:         cmpa    #10             ; (near across; ahead, or beside)
                 bcs     au_m2
                 cmpa    #60
                 bcc     au_m2
-                inc     ap_out
+                cmpa    #24
+                bcc     au_m3
+                ldaa    ap_out          ; (near: a jump)
+                oraa    #2
+                staa    ap_out
+                bra     au_m2
+au_m3:          ldaa    objs+O_X        ; (else aside: away from its
+                adda    #W_PLAYER/2     ; ... middle)
+                cmpa    ap_n
+                ldaa    objs+O_X
+                bcs     au_m4
+                adda    #12
+                bra     au_m5
+au_m4:          suba    #12
+                bcc     au_m5
+                clra
+au_m5:          staa    ap_tx
 au_m2:          ldab    #OB_SIZE
                 abx
                 cpx     #MINE2+OB_SIZE
@@ -1082,10 +1137,16 @@ au_s5:          suba    #6
                 cmpa    ap_ty
                 bls     au_s6
                 orab    #J_UP
-au_s6:          tst     ap_out          ; (a jump: only from the ground)
-                beq     au_r
-                tst     pl_jt
+au_s6:          tst     pl_jt           ; (a jump: only from the ground)
                 bne     au_r
+                ldaa    ap_out
+                beq     au_r
+                bita    #1
+                bne     au_s7
+                tst     ap_cd           ; (by choice: not too often)
+                bne     au_r
+au_s7:          ldaa    #JUMP_T+30
+                staa    ap_cd
                 orab    #J_FIRE
 au_r:           rts
 ap_lane:        fcb     16, 46, 76      ; the paths' middles (pixels)
@@ -5546,6 +5607,7 @@ attract_go:     ldx     #objs           ; (the autopilot's car, where the
                 clr     ap_run+2
                 ldaa    #1
                 staa    ap_rt
+                clr     ap_cd
                 ldd     #0
                 std     ap_e
                 ldd     FRC             ; (its own drivers, its own road
