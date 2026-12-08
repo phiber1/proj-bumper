@@ -5370,20 +5370,36 @@ sq_f2a:         ldaa    #SQ_DONE        ; (counted: and the secret?)
                 bne     sq_r2
                 tst     gm_died
                 bne     sq_r2
-                ldd     #SECRET_BONUS
-                jsr     add_score
+                ldd     #SECRET_BONUS   ; (none destroyed, no crash: the
+                jsr     add_score       ; ... secret, in big letters, and
+                jsr     gm_frame        ; ... its fanfare; the score shown
+                jsr     msg_clear       ; ... first)
                 jsr     alert_col
-                ldx     #TXT_AT(174,PF_BYTES+1)
+                ldx     #TXT_AT(140,PF_BYTES+1)
                 ldd     #s_secret
-                jsr     txt_str
-                ldx     #TXT_AT(182,PF_BYTES+2)
+                jsr     txt_str2
+                ldx     #TXT_AT(154,PF_BYTES+1)
+                ldd     #s_bonus
+                jsr     txt_str2
+                ldx     #TXT_AT(168,PF_BYTES+2)
                 ldd     #s_5000
-                jsr     txt_str
+                jsr     txt_str2
+                ldaa    #7              ; (BONUS slid 2 pixels on: centered)
+                staa    bt_p
+                ldaa    #ST_BG&$F0
+                staa    bt_mk
+                ldx     #TXT_AT(154,PF_BYTES+1)
+                ldab    #10
+                jsr     nib_right
+                jsr     snd_stop
+                clr     hn_sp
+                ldx     #tune_secret
+                jsr     tune2
+                ldaa    frame_count     ; (the updates on from now)
+                staa    rd_next
                 ldaa    #90
                 staa    sq_t
-                ldx     #snd_extra
-                ldaa    #3
-                jmp     snd_play
+                rts
 sq_done:        dec     sq_t            ; a moment, then the next season
                 bne     sq_r2
                 ldaa    #SQ_LEAVE       ; (driven back to the middle first)

@@ -106,3 +106,15 @@ tune_over:
                 NOTE2   A4, E3, E
                 NOTE2   G4, D3, H
                 TUNE_END
+
+; ---- the secret bonus's fanfare (a season with no car destroyed and no
+; crash: 5,000)
+tune_secret:
+                NOTE2   G4, D4, TE
+                NOTE2   B4, G4, TE
+                NOTE2   D5, B4, TE
+                NOTE2   G5, D5, Q
+                NOTE2   D5, B4, E
+                NOTE2   G5, D5, DQ
+                NOTE2   B5, G5, H
+                TUNE_END
