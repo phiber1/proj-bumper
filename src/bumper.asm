@@ -5051,7 +5051,7 @@ tl_b2:          ldd     #$5555          ; (dashes: 2 bytes in 4)
                 jsr     frame_init
                 ldaa    #$FF            ; (a SPACE held from before: not a
                 staa    pl_fk           ; ... press)
-                ldx     #tune_tab       ; the tune
+                ldx     #tune_title     ; the tune
                 com     hn_sp
                 jsr     tune2
                 bcs     tl_go
@@ -5338,42 +5338,8 @@ sp_line:        ldaa    0,x
                 staa    2,x
                 rts
 
-; the title's tune (a placeholder): two voices, melody and bass, G major
-; (the voices' phase steps, loops)
-tune_tab:
-                fdb     1722, 861, 1937      ; G4 G3
-                fdb     0, 0, 300
-                fdb     2170, 861, 1937      ; B4 G3
-                fdb     0, 0, 300
-                fdb     2581, 861, 1937      ; D5 G3
-                fdb     0, 0, 300
-                fdb     2170, 861, 1937      ; B4 G3
-                fdb     0, 0, 300
-                fdb     2299, 1149, 1937      ; C5 C4
-                fdb     0, 0, 300
-                fdb     2897, 1149, 1937      ; E5 C4
-                fdb     0, 0, 300
-                fdb     2581, 861, 1937      ; D5 G3
-                fdb     0, 0, 300
-                fdb     2170, 861, 1937      ; B4 G3
-                fdb     0, 0, 300
-                fdb     1933, 1291, 1937      ; A4 D4
-                fdb     0, 0, 300
-                fdb     2299, 1291, 1937      ; C5 D4
-                fdb     0, 0, 300
-                fdb     2170, 861, 1937      ; B4 G3
-                fdb     0, 0, 300
-                fdb     1722, 861, 1937      ; G4 G3
-                fdb     0, 0, 300
-                fdb     1933, 1291, 1937      ; A4 D4
-                fdb     0, 0, 300
-                fdb     1626, 1291, 1937      ; F#4 D4
-                fdb     0, 0, 300
-                fdb     1722, 861, 1937      ; G4 G3
-                fdb     0, 0, 300
-                fdb     1722, 861, 6411      ; G4 G3
-                fdb     0, 0, 300
-                fdb     0, 0, 0
+; the tunes: src/bumper_tune.inc (tune_title, tune_over)
+#include "bumper_tune.inc"
 
 ; ready_go: a fresh car for the player (on a road, not the water), PLAYER
 ; ONE on the road, a quick beep beep, all still a moment (sq_ready)

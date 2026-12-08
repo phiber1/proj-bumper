@@ -46,7 +46,7 @@ FLAGS := build/flags-$(DEBUG)
 $(FLAGS): | build
 	rm -f build/flags-*
 	touch $@
-build/bumper.s: src/bumper.asm build/bumper_car.inc build/bumper_big.inc $(ENGSRC) $(FLAGS) | build
+build/bumper.s: src/bumper.asm $(wildcard src/*.inc) build/bumper_car.inc build/bumper_big.inc $(ENGSRC) $(FLAGS) | build
 	$(CC) $(CPPFLAGS) $(CPPDEFS) $< -o $@
 build/bumper.p: build/bumper.s
 	cd build && asl -q -L -U bumper.s
