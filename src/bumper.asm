@@ -791,13 +791,16 @@ bm_f2:          clrb
                 staa    O_VIS,x
                 jmp     buf_clear
 
-; boom_step: X = a burst: down with the road (to the bottom), its
-; other frame every 4 updates
-boom_step:      ldaa    O_Y,x
+; boom_step: X = a burst: down with the road, its other frame every 4
+; updates; at the bottom, gone from view (its time runs on unseen)
+boom_step:      tst     O_VIS,x         ; (gone already)
+                beq     bs_r
+                ldaa    O_Y,x
                 adda    rd_spd
-                cmpa    #Y_MAX          ; (at the bottom: it stays there)
+                cmpa    #Y_MAX
                 bls     bs_f1
-                ldaa    #Y_MAX
+                clr     O_VIS,x         ; (past the bottom: off the screen)
+                rts
 bs_f1:          staa    O_Y,x
                 ldaa    O_T,x
                 anda    #3
