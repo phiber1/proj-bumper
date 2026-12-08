@@ -5182,10 +5182,10 @@ attract_go:     ldx     #objs
                 std     ov_t
                 jsr     msg_clear
                 jsr     alert_col
-                ldx     #TXT_AT(140,PF_BYTES+1)
+                ldx     #TXT_AT(140,PF_BYTES+2)
                 ldd     #s_press2
                 jsr     txt_str2
-                ldx     #TXT_AT(154,PF_BYTES+1)
+                ldx     #TXT_AT(154,PF_BYTES+2)
                 ldd     #s_space2
                 jmp     txt_str2
 s_press2:       fcc     "PRESS"
