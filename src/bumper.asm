@@ -103,6 +103,33 @@ cf_bt           rmb     3*7             ; ... a car's rows over a second
 bigbuf_m        rmb     4*(8+8*BIG_RM)   ; the player's in the air: a shift
 bigbuf_l        rmb     4*(8+8*BIG_RL) ; ... each, the road under it (8)
                                         ; ... then its rows (off, on)
+tl_t            rmb     2               ; the title: frames left on it,
+tl_f            rmb     1               ; ... PRESS SPACE shown, a line
+tl_s            rmb     14
+bt_s            rmb     2               ; big_text: the string, the letter's
+bt_px           rmb     1               ; ... left pixel, top line, a
+bt_ln           rmb     1               ; ... pixel's, the glyph's row,
+bt_x            rmb     1               ; ... rows left, pixels left, a
+bt_y            rmb     1               ; ... row's bits, the ink (0-3);
+bt_g            rmb     2               ; ... bt_block's, pix_set's
+bt_r            rmb     1
+bt_p            rmb     1
+bt_m            rmb     1
+bt_ink          rmb     1
+bt_k            rmb     1
+bt_l            rmb     1
+bt_c            rmb     1
+bt_n            rmb     1
+bt_a            rmb     2
+bt_l2           rmb     2
+bt_mk           rmb     1
+bt_cv           rmb     1
+sp_a            rmb     2               ; shape_put: the art row, the line,
+sp_x            rmb     2               ; ... rows left
+sp_r            rmb     1
+bn_ink          rmb     1               ; banner: its ink
+at_flag         rmb     1               ; the next restart: the attract's
+ov_t            rmb     2               ; GAME OVER: updates till the title
 #include "bumper_big.inc"
                                         ; (the big car's stores: code, in
                                         ; ... the low segment)
@@ -319,6 +346,7 @@ hn_i2           rmb     2
 hn_a1           rmb     2
 hn_a2           rmb     2
 hn_v            rmb     1
+hn_sp           rmb     1               ; ... SPACE ends it ($FF)
 th_off          rmb     1               ; updates till the thump's cut
 th_t            rmb     1               ; updates till the next thump
 pl_bt           rmb     1               ; updates his stick's off (a bounce)
@@ -336,6 +364,8 @@ start:
                 clr     hi_new
                 cli
                 jsr     hi_load
+                clr     at_flag
+                jmp     title
 restart:        sei                     ; a new game: from the road's start
                 lds     #STACK_TOP
                 jsr     gfx_init        ; CG6, all blue
@@ -365,7 +395,13 @@ bq_b0:          std     0,x
                 jsr     obj_init
                 jsr     gm_new
                 jsr     frame_init
-                jsr     ready_go        ; (PLAYER ONE)
+                tst     at_flag         ; (the attract: the road, the
+                beq     rs_f1           ; ... enemies, no car of his)
+                clr     at_flag
+                jsr     attract_go
+                bra     rs_f2
+rs_f1:          jsr     ready_go        ; (PLAYER ONE)
+rs_f2:
                 ldaa    frame_count     ; (the first update: now)
                 staa    rd_next
 loop:
@@ -4714,6 +4750,12 @@ player_lost:    ldaa    #1
                 jmp     ready_go
 pll_over:       ldaa    #SQ_OVER
                 staa    sq_st
+                ldx     #objs           ; (his car off: no more crashes'
+                ldaa    #ST_OFF         ; ... countdowns, nor GAME OVER
+                staa    O_ST,x          ; ... again)
+                clr     O_VIS,x
+                ldd     #OVER_T         ; (then the title)
+                std     ov_t
                 tst     hi_new          ; (a new record: saved)
                 beq     pll_f1
                 clr     hi_new
@@ -4923,7 +4965,12 @@ sq_leave:       ldx     #objs           ; back in the middle: his again
                 bne     sl_r
                 clr     sq_st
 sl_r:           rts
-sq_over:        ldab    joy             ; game over: SPACE (pressed anew)
+sq_over:        ldd     ov_t            ; game over, the attract: a while,
+                subd    #1              ; ... then the title
+                std     ov_t
+                bne     so_f0
+                jmp     title
+so_f0:          ldab    joy             ; game over: SPACE (pressed anew)
                                         ; ... (read by pl_move)
                 bitb    #J_FIRE         ; ... a new game
                 bne     sq_f4a
@@ -4934,6 +4981,400 @@ sq_f4a:         tst     pl_fk
                 ldaa    #$FF            ; (that SPACE: not a jump too)
                 staa    pl_fk
                 jmp     restart
+; ---- the title
+; BUMPER JUMPER in big letters on the water, a road across with the cars
+; on it, the high score, PRESS SPACE flashing; the tune as it appears.
+; SPACE starts a game; after a while, the attract (the road and the
+; enemies, no car of his), then the title again.
+TITLE_T         equ     900             ; frames on the title (15 s)
+OVER_T          equ     300             ; updates of GAME OVER, of the
+ATTRACT_T       equ     600             ; ... attract (10 s, 20 s)
+title:          sei
+                lds     #STACK_TOP
+                ldaa    #GFX_VDG        ; (summer's colors)
+                staa    vdg_shadow
+                staa    VDG
+                ldx     #SCREEN         ; the water
+                ldd     #$AAAA
+tl_b0:          std     0,x
+                inx
+                inx
+                cpx     #SCREEN_END
+                bne     tl_b0
+                ldx     #SCREEN+103*ROW_BYTES   ; the road: its edges, the
+                ldd     #$5555          ; ... green, a dashed line
+                jsr     tl_line
+                ldab    #32
+tl_b1:          pshb
+                ldd     #0
+                jsr     tl_line
+                pulb
+                decb
+                bne     tl_b1
+                ldd     #$5555
+                jsr     tl_line
+                ldx     #SCREEN+119*ROW_BYTES
+tl_b2:          ldd     #$5555          ; (dashes: 2 bytes in 4)
+                std     0,x
+                std     ROW_BYTES,x
+                ldab    #4
+                abx
+                cpx     #SCREEN+119*ROW_BYTES+32
+                bcs     tl_b2
+                ldaa    #COLOR_BYTE(CG_RED)     ; the name (6 letters: 105
+                staa    bt_ink          ; ... pixels, centered)
+                ldx     #s_bumper
+                ldaa    #11
+                ldab    #16
+                jsr     big_text
+                ldaa    #COLOR_BYTE(CG_YELLOW)
+                staa    bt_ink
+                ldx     #s_jumper
+                ldaa    #11
+                ldab    #56
+                jsr     big_text
+                ldx     #SCREEN+110*ROW_BYTES+5 ; the cars on the road
+                ldd     #shp_light
+                jsr     shape_put
+                ldx     #SCREEN+110*ROW_BYTES+11
+                ldd     #shp_player
+                jsr     shape_put
+                ldx     #SCREEN+110*ROW_BYTES+17
+                ldd     #shp_heavy
+                jsr     shape_put
+                ldx     #SCREEN+110*ROW_BYTES+23
+                ldd     #shp_dropper
+                jsr     shape_put
+                ldaa    #COLOR_BYTE(CG_YELLOW)  ; the high score
+                staa    bn_ink
+                jsr     tl_high
+                jsr     frame_init
+                ldaa    #$FF            ; (a SPACE held from before: not a
+                staa    pl_fk           ; ... press)
+                ldx     #tune_tab       ; the tune
+                com     hn_sp
+                jsr     tune2
+                bcs     tl_go
+                ldd     #TITLE_T
+                std     tl_t
+                clr     tl_f
+tl_b3:          jsr     frame_wait      ; each frame: PRESS SPACE flashing,
+                ldaa    frame_count     ; ... SPACE (pressed anew) a game
+                anda    #16
+                cmpa    tl_f
+                beq     tl_f1
+                staa    tl_f
+                jsr     tl_press
+tl_f1:          jsr     kbd_read
+                ldab    joy
+                andb    #J_FIRE
+                beq     tl_f2
+                tst     pl_fk
+                bne     tl_f3
+tl_go:          ldaa    #$FF            ; (that SPACE: not a jump too)
+                staa    pl_fk
+                clr     at_flag
+                jmp     restart
+tl_f2:          clr     pl_fk
+tl_f3:          ldd     tl_t            ; (a while: the attract)
+                subd    #1
+                std     tl_t
+                bne     tl_b3
+                ldaa    #1
+                staa    at_flag
+                jmp     restart
+; tl_line: D to a whole line at X (X on to the next)
+tl_line:        psha
+                ldaa    #16
+                staa    cg_w
+                pula
+tl_l1:          std     0,x
+                inx
+                inx
+                dec     cg_w
+                bne     tl_l1
+                rts
+; tl_press: PRESS SPACE shown (tl_f set) or not
+tl_press:       ldx     #SCREEN+170*ROW_BYTES+10   ; (the water first)
+                ldab    #10
+tp_b1:          pshb
+                ldd     #$AAAA
+                std     0,x
+                std     2,x
+                std     4,x
+                std     6,x
+                std     8,x
+                staa    10,x
+                ldab    #ROW_BYTES
+                abx
+                pulb
+                decb
+                bne     tp_b1
+                tst     tl_f
+                beq     tp_r
+                ldaa    #COLOR_BYTE(CG_YELLOW)
+                staa    bn_ink
+                ldx     #SCREEN+170*ROW_BYTES+10
+                ldd     #s_press
+                jmp     banner
+tp_r:           rts
+; tl_high: HIGH and the high score, under the road
+tl_high:        ldx     #tl_s
+                ldd     #'H'*256+'I'
+                std     0,x
+                ldd     #'G'*256+'H'
+                std     2,x
+                ldaa    #' '
+                staa    4,x
+                ldab    #5
+                stab    bt_r
+                ldx     #gm_high
+                stx     bt_g
+                ldx     #tl_s+5
+th_b1:          stx     bt_a            ; (each BCD byte: two digits)
+                ldx     bt_g
+                ldaa    0,x
+                inx
+                stx     bt_g
+                ldx     bt_a
+                tab
+                lsra
+                lsra
+                lsra
+                lsra
+                adda    #'0'
+                staa    0,x
+                andb    #15
+                addb    #'0'
+                stab    1,x
+                inx
+                inx
+                cpx     #tl_s+11
+                bcs     th_b1
+                clr     0,x
+                ldx     #SCREEN+146*ROW_BYTES+10
+                ldd     #tl_s
+                jmp     banner
+s_bumper:       fcc     "BUMPER"
+                fcb     0
+s_jumper:       fcc     "JUMPER"
+                fcb     0
+s_press:        fcc     "PRESS SPACE"
+                fcb     0
+
+; attract_go: the attract: the road and the enemies, no car of his,
+; PRESS SPACE in the column; a while, then the title
+attract_go:     ldx     #objs
+                ldaa    #ST_OFF
+                staa    O_ST,x
+                clr     O_VIS,x
+                ldaa    #SQ_OVER
+                staa    sq_st
+                ldd     #ATTRACT_T
+                std     ov_t
+                jsr     msg_clear
+                jsr     alert_col
+                ldx     #TXT_AT(140,PF_BYTES+1)
+                ldd     #s_press2
+                jsr     txt_str2
+                ldx     #TXT_AT(154,PF_BYTES+1)
+                ldd     #s_space2
+                jmp     txt_str2
+s_press2:       fcc     "PRESS"
+                fcb     0
+s_space2:       fcc     "SPACE"
+                fcb     0
+
+; big_text: A = the left pixel (0-127), B = the top line, X = a string
+; (letters of big_font): big letters, each pixel of the font 3 pixels by
+; 4 lines (letters 15 x 28, 18 pixels apart), in bt_ink (a color byte)
+big_text:       staa    bt_px
+                stab    bt_ln
+                stx     bt_s
+bt_b1:          ldx     bt_s
+                ldaa    0,x
+                beq     bt_r0
+                inx
+                stx     bt_s
+                ldx     #big_font       ; (its rows)
+bt_b0:          cmpa    0,x
+                beq     bt_f0
+                ldab    #8
+                abx
+                tst     0,x
+                bne     bt_b0
+                bra     bt_nx           ; (not there: a space)
+bt_f0:          inx
+                stx     bt_g
+                ldaa    bt_ln
+                staa    bt_y
+                ldaa    #7
+                staa    bt_r
+bt_b2:          ldx     bt_g            ; (each row: 5 pixels, left first)
+                ldaa    0,x
+                inx
+                stx     bt_g
+                asla
+                asla
+                asla
+                staa    bt_m
+                ldaa    bt_px
+                staa    bt_x
+                ldab    #5
+                stab    bt_p
+bt_b3:          asl     bt_m
+                bcc     bt_f1
+                jsr     bt_block
+bt_f1:          ldaa    bt_x
+                adda    #3
+                staa    bt_x
+                dec     bt_p
+                bne     bt_b3
+                ldaa    bt_y
+                adda    #4
+                staa    bt_y
+                dec     bt_r
+                bne     bt_b2
+bt_nx:          ldaa    bt_px
+                adda    #18
+                staa    bt_px
+                bra     bt_b1
+bt_r0:          rts
+; bt_block: a 3 x 4 block of bt_ink at pixel bt_x, line bt_y: each
+; line's address once, each pixel its byte AND NOT its mask OR the ink's
+; bits there (px_mask)
+bt_block:       ldaa    #4
+                staa    bt_k
+                ldab    bt_y
+                ldaa    #ROW_BYTES
+                mul
+                addd    #SCREEN
+                std     bt_a
+bk_b1:          ldaa    bt_x
+                staa    bt_c
+                ldab    #3
+                stab    bt_n
+bk_b2:          ldab    bt_c            ; (its byte)
+                lsrb
+                lsrb
+                ldx     bt_a
+                abx
+                stx     bt_l2
+                ldab    bt_c            ; (its mask)
+                andb    #3
+                ldx     #px_mask
+                abx
+                ldaa    0,x
+                staa    bt_mk
+                anda    bt_ink          ; (the ink there)
+                staa    bt_cv
+                ldaa    bt_mk
+                coma
+                ldx     bt_l2
+                anda    0,x
+                oraa    bt_cv
+                staa    0,x
+                inc     bt_c
+                dec     bt_n
+                bne     bk_b2
+                ldd     bt_a
+                addd    #ROW_BYTES
+                std     bt_a
+                dec     bt_k
+                bne     bk_b1
+                rts
+px_mask:        fcb     $C0,$30,$0C,$03
+; the title's letters: 5 x 7, a byte a row (bit 4 the left)
+big_font:
+                fcb     'B', $1E,$11,$11,$1E,$11,$11,$1E
+                fcb     'U', $11,$11,$11,$11,$11,$11,$0E
+                fcb     'M', $11,$1B,$15,$15,$11,$11,$11
+                fcb     'P', $1E,$11,$11,$1E,$10,$10,$10
+                fcb     'E', $1F,$10,$10,$1E,$10,$10,$1F
+                fcb     'R', $1E,$11,$11,$1E,$14,$12,$11
+                fcb     'J', $07,$02,$02,$02,$12,$12,$0C
+                fcb     0
+
+; shape_put: X = the screen, D = a car's shape (shift 0): laid over what's
+; there (AND mask OR car), its 7 art rows two lines each
+shape_put:      std     sp_a
+                stx     sp_x
+                ldaa    #CAR_ROWS
+                staa    sp_r
+sp_b1:          ldx     sp_a
+                ldd     0,x
+                std     cg_v
+                ldaa    2,x
+                staa    cg_v+2
+                ldd     3,x
+                std     cg_v+3
+                ldaa    5,x
+                staa    cg_v+5
+                ldx     sp_x
+                jsr     sp_line
+                ldab    #ROW_BYTES
+                abx
+                jsr     sp_line
+                ldab    #ROW_BYTES
+                abx
+                stx     sp_x
+                ldd     sp_a
+                addd    #9
+                std     sp_a
+                dec     sp_r
+                bne     sp_b1
+                rts
+sp_line:        ldaa    0,x
+                anda    cg_v
+                oraa    cg_v+3
+                staa    0,x
+                ldaa    1,x
+                anda    cg_v+1
+                oraa    cg_v+4
+                staa    1,x
+                ldaa    2,x
+                anda    cg_v+2
+                oraa    cg_v+5
+                staa    2,x
+                rts
+
+; the title's tune (a placeholder): two voices, melody and bass, G major
+; (the voices' phase steps, loops)
+tune_tab:
+                fdb     1722, 861, 1937      ; G4 G3
+                fdb     0, 0, 300
+                fdb     2170, 861, 1937      ; B4 G3
+                fdb     0, 0, 300
+                fdb     2581, 861, 1937      ; D5 G3
+                fdb     0, 0, 300
+                fdb     2170, 861, 1937      ; B4 G3
+                fdb     0, 0, 300
+                fdb     2299, 1149, 1937      ; C5 C4
+                fdb     0, 0, 300
+                fdb     2897, 1149, 1937      ; E5 C4
+                fdb     0, 0, 300
+                fdb     2581, 861, 1937      ; D5 G3
+                fdb     0, 0, 300
+                fdb     2170, 861, 1937      ; B4 G3
+                fdb     0, 0, 300
+                fdb     1933, 1291, 1937      ; A4 D4
+                fdb     0, 0, 300
+                fdb     2299, 1291, 1937      ; C5 D4
+                fdb     0, 0, 300
+                fdb     2170, 861, 1937      ; B4 G3
+                fdb     0, 0, 300
+                fdb     1722, 861, 1937      ; G4 G3
+                fdb     0, 0, 300
+                fdb     1933, 1291, 1937      ; A4 D4
+                fdb     0, 0, 300
+                fdb     1626, 1291, 1937      ; F#4 D4
+                fdb     0, 0, 300
+                fdb     1722, 861, 1937      ; G4 G3
+                fdb     0, 0, 300
+                fdb     1722, 861, 6411      ; G4 G3
+                fdb     0, 0, 300
+                fdb     0, 0, 0
+
 ; ready_go: a fresh car for the player (on a road, not the water), PLAYER
 ; ONE on the road, a quick beep beep, all still a moment (sq_ready)
 READY_T         equ     60              ; (updates: 2 s)
@@ -4950,6 +5391,8 @@ ready_go:       ldx     #objs
                 jsr     set_spd
                 ldaa    #ST_INK
                 staa    txt_col
+                ldaa    #ST_INK
+                staa    bn_ink
                 ldx     #TXT_AT(READY_ROW,READY_COL)
                 ldd     #s_p1
                 jsr     banner
@@ -5047,7 +5490,7 @@ bn_b2:          ldx     bn_g            ; (each row, two lines: what's there
                 anda    0,x
                 staa    bn_t
                 ldaa    bn_m
-                anda    #ST_INK
+                anda    bn_ink
                 oraa    bn_t
                 staa    0,x
                 ldaa    bn_m
@@ -5055,7 +5498,7 @@ bn_b2:          ldx     bn_g            ; (each row, two lines: what's there
                 anda    ROW_BYTES,x
                 staa    bn_t
                 ldaa    bn_m
-                anda    #ST_INK
+                anda    bn_ink
                 oraa    bn_t
                 staa    ROW_BYTES,x
                 ldab    #2*ROW_BYTES
@@ -5081,8 +5524,10 @@ HN_B4           equ     2170            ; ... 894886)
 HN_BEEP         equ     2000            ; (loops: 14,915 a second: 0.13 s)
 HN_GAP          equ     1700
 HN_CHUNK        equ     400
-horn:           ldx     #horn_tab
-hn_b1:          stx     hn_p
+horn:           ldx     #horn_tab       ; (not listening for SPACE)
+                clr     hn_sp
+tune2:                                  ; X = a tune: carry set if SPACE
+hn_b1:          stx     hn_p            ; ... (hn_sp: listened for) ended it
                 ldd     4,x             ; (0 loops: the end)
                 beq     hn_r
                 std     hn_n
@@ -5093,22 +5538,45 @@ hn_b1:          stx     hn_p
                 ldd     #0
                 std     hn_a1
                 std     hn_a2
-hn_b2:          ldd     hn_n            ; (a piece at a time)
-                subd    #HN_CHUNK
+hn_b2:          ldd     hn_n            ; (a piece at a time; SPACE looked
+                subd    #HN_CHUNK       ; ... for after each, if listening)
                 bcs     hn_f1
                 std     hn_n
                 ldx     #HN_CHUNK
                 bsr     hn_run
+                jsr     hn_key
+                bcs     hn_rsp
                 bra     hn_b2
 hn_f1:          ldx     hn_n            ; (what's left)
                 beq     hn_f2
                 bsr     hn_run
-hn_f2:          ldx     hn_p
+hn_f2:          jsr     hn_key
+                bcc     hn_f3
+hn_rsp:         ldaa    vdg_shadow      ; (SPACE: the tune ends)
+                staa    VDG
+                sec
+                rts
+; hn_key: carry set if listening for SPACE (hn_sp) and it's pressed anew
+hn_key:         tst     hn_sp
+                beq     hk_no
+                jsr     kbd_read
+                ldab    joy
+                andb    #J_FIRE
+                beq     hk_up
+                tst     pl_fk
+                bne     hk_no
+                sec
+                rts
+hk_up:          clr     pl_fk
+hk_no:          clc
+                rts
+hn_f3:          ldx     hn_p
                 ldab    #6
                 abx
                 bra     hn_b1
 hn_r:           ldaa    vdg_shadow      ; (the speaker as it was)
                 staa    VDG
+                clc
                 rts
 hn_run:         sei                     ; X = loops
                 ldaa    vdg_shadow

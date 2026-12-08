@@ -39,12 +39,13 @@ def segments():
     return out
 LOADS = segments()
 
-def run(cmds, sd=None):
+def run(cmds, sd=None, start=True):
     """headless from the program's start; cmds after; stdout"""
     pre = [HEADLESS, os.path.join(ROMS, 'MC10.BIN'),
            'mcx32sd:' + os.path.join(ROMS, 'mcx32sd_flash.bin'), '8k']
     if sd: pre.append('sd:' + sd)
     pre += ['frames:200'] + LOADS + ['pc:6000']
+    if start: pre += ['frames:60', 'type: ', 'frames:30']    # (SPACE at the title)
     return subprocess.run(pre + cmds, capture_output=True, text=True, timeout=1200).stdout
 def mems(out): return [bytes.fromhex(h.replace(' ', '')) for h in re.findall(r'mem [0-9A-F]{4}: ([0-9A-F ]+)', out)]
 def at(name): return f'{SYM[name]:04X}'
