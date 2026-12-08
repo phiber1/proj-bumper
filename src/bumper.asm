@@ -144,6 +144,7 @@ ap_e            rmb     2
 ap_rt           rmb     1
 ap_mx           rmb     1               ; road_run's most steps
 ap_cd           rmb     1               ; updates till a jump by choice
+ap_go           rmb     1               ; updates of its opening drive
 #include "bumper_big.inc"
                                         ; (the big car's stores: code, in
                                         ; ... the low segment)
@@ -864,6 +865,8 @@ dt_r:           rts
 ; dropper.  One lane's road looked at each update
 AP_HOME         equ     Y_MAX-30        ; (its own line, with none to chase)
 AP_TOP          equ     YOFF+64         ; (the highest it chases to)
+AP_MID          equ     YOFF+96         ; (its opening drive: straight up
+AP_GO_T         equ     120             ; ... the middle to here, 4 s)
 autopilot:      clr     ap_out          ; (ap_out: 1 a jump it must make,
                 tst     ap_cd           ; ... 2 one by choice: not till
                 beq     au_c0           ; ... ap_cd's run out)
@@ -943,7 +946,15 @@ au_n4:          cmpa    #8
                 bcs     au_n5
                 inc     ap_out
 au_n5:          jmp     au_water
-au_wide:        ldx     #DROP           ; the dropper about: under it, a
+au_wide:        tst     ap_go           ; the opening: straight up the
+                beq     au_wg           ; ... middle, no chase yet
+                dec     ap_go
+                ldaa    #(PF_BYTES*4-W_PLAYER)/2
+                staa    ap_tx
+                ldaa    #AP_MID
+                staa    ap_ty
+                jmp     au_water
+au_wg:          ldx     #DROP           ; the dropper about: under it, a
                 ldaa    O_ST,x          ; ... jump, and steered onto it in
                 cmpa    #ST_LIVE        ; ... the air (500)
                 bne     au_wd
@@ -5608,6 +5619,8 @@ attract_go:     ldx     #objs           ; (the autopilot's car, where the
                 ldaa    #1
                 staa    ap_rt
                 clr     ap_cd
+                ldaa    #AP_GO_T
+                staa    ap_go
                 ldd     #0
                 std     ap_e
                 ldd     FRC             ; (its own drivers, its own road
