@@ -130,6 +130,19 @@ sp_r            rmb     1
 bn_ink          rmb     1               ; banner: its ink
 at_flag         rmb     1               ; the next restart: the attract's
 ov_t            rmb     2               ; GAME OVER: updates till the title
+demo            rmb     1               ; the attract's demo: the autopilot
+ap_fk           rmb     1               ; ... drives ($FF); SPACE held,
+ap_k            rmb     1               ; ... the lane looked at next, each
+ap_run          rmb     3               ; ... lane's road ahead (steps of 4
+ap_px           rmb     1               ; ... lines), road_run's pixel,
+ap_ln           rmb     1               ; ... line, steps, the target x, y,
+ap_n            rmb     1               ; ... the fire, the enemy it's
+ap_tx           rmb     1               ; ... after, updates till it picks
+ap_ty           rmb     1               ; ... again
+ap_out          rmb     1
+ap_e            rmb     2
+ap_rt           rmb     1
+ap_mx           rmb     1               ; road_run's most steps
 #include "bumper_big.inc"
                                         ; (the big car's stores: code, in
                                         ; ... the low segment)
@@ -368,6 +381,7 @@ start:
                 jmp     title
 restart:        sei                     ; a new game: from the road's start
                 lds     #STACK_TOP
+                clr     demo
                 jsr     gfx_init        ; CG6, all blue
                 jsr     status_init
                 ldd     #0
@@ -821,13 +835,300 @@ r2_f1:          std     ai_seed
                 tba
                 rts
 
+; ---- the demo: the attract's autopilot
+; demo_tick: its time up: the title; SPACE (pressed anew): a game
+demo_tick:      ldd     ov_t
+                subd    #1
+                std     ov_t
+                bne     dt_f1
+                jmp     title
+dt_f1:          jsr     kbd_read
+                ldab    joy
+                andb    #J_FIRE
+                bne     dt_f2
+                clr     ap_fk
+                rts
+dt_f2:          tst     ap_fk
+                bne     dt_r
+                ldaa    #$FF            ; (that SPACE: not a jump too)
+                staa    pl_fk
+                clr     at_flag
+                jmp     restart
+dt_r:           rts
+
+; autopilot: B = the stick it pushes: on the open road, after an enemy
+; (pushing it toward the nearer bank, now and then a jump onto it); on
+; the narrow paths, the lane with the most road ahead (a jump across to
+; it), a jump at the water; a jump over the dropper's mines, onto the
+; dropper.  One lane's road looked at each update
+AP_HOME         equ     Y_MAX-30        ; (its own line, with none to chase)
+AP_TOP          equ     YOFF+64         ; (the highest it chases to)
+autopilot:      clr     ap_out
+                ldab    ap_k            ; (the next lane's road ahead)
+                incb
+                cmpb    #3
+                bcs     au_f0
+                clrb
+au_f0:          stab    ap_k
+                ldx     #ap_lane
+                abx
+                ldaa    0,x
+                ldab    objs+O_Y
+                subb    #YOFF+4
+                bcs     au_f1
+                ldab    #32
+                stab    ap_mx
+                ldab    objs+O_Y
+                subb    #YOFF+4
+                jsr     road_run
+                ldx     #ap_run
+                ldab    ap_k
+                abx
+                staa    0,x
+au_f1:          ldab    objs+O_Y        ; the pattern at its top: which
+                subb    #YOFF           ; ... road
+                jsr     pat_line
+                cmpa    #P_CHASM
+                bcs     au_wide
+                cmpa    #P_END
+                bcs     au_narrow
+                cmpa    #P_ONLYL
+                bcc     au_narrow
+                jmp     au_wide
+au_narrow:      ldaa    objs+O_X        ; the lane it's in (by its middle)
+                adda    #W_PLAYER/2
+                clrb
+                cmpa    #31
+                bcs     au_n1
+                incb
+                cmpa    #61
+                bcs     au_n1
+                incb
+au_n1:          stab    ap_n            ; (the best: the most road, by 2
+                ldx     #ap_run         ; ... steps over this one's)
+                abx
+                ldaa    0,x
+                adda    #2
+                staa    ap_px
+                clrb
+au_n2:          ldx     #ap_run
+                abx
+                ldaa    0,x
+                cmpa    ap_px
+                bls     au_n3
+                adda    #2
+                staa    ap_px
+                stab    ap_n
+au_n3:          incb
+                cmpb    #3
+                bcs     au_n2
+                ldx     #ap_lane
+                ldab    ap_n
+                abx
+                ldaa    0,x
+                suba    #W_PLAYER/2
+                staa    ap_tx
+                ldaa    #AP_HOME
+                staa    ap_ty
+                ldaa    ap_tx           ; (another lane: a jump across)
+                suba    objs+O_X
+                bcc     au_n4
+                nega
+au_n4:          cmpa    #8
+                bcs     au_n5
+                inc     ap_out
+au_n5:          jmp     au_water
+au_wide:        dec     ap_rt           ; the open road: an enemy to chase
+                bne     au_w1           ; ... (another, now and then)
+                jsr     rnd2
+                anda    #15
+                adda    #24
+                staa    ap_rt
+                jsr     rnd2            ; (from a random one on, the first
+                anda    #3              ; ... on the road)
+                inca
+                ldab    #OB_SIZE
+                mul
+                addd    #objs
+                std     ap_e
+                ldaa    #4
+                staa    ap_n
+au_w0:          ldx     ap_e
+                ldaa    O_ST,x
+                cmpa    #ST_LIVE
+                bne     au_w0a
+                tst     O_IN,x
+                bne     au_w1
+au_w0a:         ldab    #OB_SIZE
+                abx
+                cpx     #en_end
+                bcs     au_w0b
+                ldx     #objs+OB_SIZE
+au_w0b:         stx     ap_e
+                dec     ap_n
+                bne     au_w0
+                ldd     #0
+                std     ap_e
+au_w1:          ldx     ap_e            ; (none, or it's gone: the middle)
+                beq     au_w2
+                ldaa    O_ST,x
+                cmpa    #ST_LIVE
+                beq     au_w3
+au_w2:          ldaa    #(PF_BYTES*4-W_PLAYER)/2
+                staa    ap_tx
+                ldaa    #AP_HOME
+                staa    ap_ty
+                jmp     au_water
+au_w3:          ldaa    O_W,x           ; (its middle: from its far side
+                lsra                    ; ... from the nearer bank, into it)
+                adda    O_X,x
+                cmpa    #48
+                bcs     au_w4
+                suba    #2+W_PLAYER/2+W_PLAYER/2
+au_w4:          adda    #2
+                staa    ap_tx
+                ldaa    O_Y,x           ; (its line: not near the top,
+                cmpa    #AP_TOP         ; ... where the dropper comes in)
+                bcc     au_w4a
+                ldaa    #AP_TOP
+au_w4a:         staa    ap_ty
+                tst     pl_jt           ; (right ahead of it, near: now
+                bne     au_water        ; ... and then, a jump onto it)
+                ldaa    O_W,x
+                lsra
+                adda    O_X,x
+                suba    objs+O_X
+                suba    #W_PLAYER/2
+                bcc     au_w5
+                nega
+au_w5:          cmpa    #4
+                bcc     au_water
+                ldaa    objs+O_Y
+                suba    O_Y,x
+                bcs     au_water
+                cmpa    #16
+                bcs     au_water
+                cmpa    #60
+                bcc     au_water
+                jsr     rnd2
+                anda    #3
+                bne     au_water
+                inc     ap_out
+au_water:       tst     pl_jt           ; the water just ahead: a jump
+                bne     au_steer
+                ldaa    objs+O_X
+                adda    #W_PLAYER/2
+                ldab    objs+O_Y
+                subb    #YOFF+6
+                bcs     au_mines
+                ldab    #1
+                stab    ap_mx
+                ldab    objs+O_Y
+                subb    #YOFF+6
+                jsr     road_run
+                tsta
+                bne     au_mines
+                inc     ap_out
+au_mines:       ldx     #DROP           ; the dropper, its mines ahead
+au_m1:          ldaa    O_ST,x          ; ... in its way: a jump
+                cmpa    #ST_LIVE
+                bne     au_m2
+                ldaa    O_W,x
+                lsra
+                adda    O_X,x
+                suba    objs+O_X
+                suba    #W_PLAYER/2
+                bcc     au_m1a
+                nega
+au_m1a:         cmpa    #10             ; (near across; ahead, or beside)
+                bcc     au_m2
+                ldaa    objs+O_Y
+                adda    #8
+                suba    O_Y,x
+                bcs     au_m2
+                cmpa    #60
+                bcc     au_m2
+                inc     ap_out
+au_m2:          ldab    #OB_SIZE
+                abx
+                cpx     #MINE2+OB_SIZE
+                bne     au_m1
+au_steer:       ldaa    ap_tx           ; steer: toward the target, kept
+                cmpa    #13             ; ... off the banks
+                bcc     au_s1
+                ldaa    #13
+au_s1:          cmpa    #73
+                bls     au_s2
+                ldaa    #73
+au_s2:          staa    ap_tx
+                clrb
+                ldaa    objs+O_X
+                inca
+                cmpa    ap_tx
+                bcc     au_s3
+                orab    #J_RIGHT
+au_s3:          suba    #2
+                bcs     au_s4
+                cmpa    ap_tx
+                bls     au_s4
+                orab    #J_LEFT
+au_s4:          ldaa    objs+O_Y
+                adda    #3
+                cmpa    ap_ty
+                bcc     au_s5
+                orab    #J_DOWN
+au_s5:          suba    #6
+                bcs     au_s6
+                cmpa    ap_ty
+                bls     au_s6
+                orab    #J_UP
+au_s6:          tst     ap_out          ; (a jump: only from the ground)
+                beq     au_r
+                tst     pl_jt
+                bne     au_r
+                orab    #J_FIRE
+au_r:           rts
+ap_lane:        fcb     16, 46, 76      ; the paths' middles (pixels)
+
+; road_run: A = a pixel, B = a line: A = steps of 4 lines up the screen
+; (at most ap_mx) the road is green there
+road_run:       staa    ap_px
+                stab    ap_ln
+                clr     ap_n
+rr_b1:          ldab    ap_ln
+                jsr     pat_line
+                ldab    #PF_BYTES
+                mul
+                addd    #pat_all
+                std     cg_t
+                ldab    ap_px
+                lsrb
+                lsrb
+                ldx     cg_t
+                abx
+                tst     0,x
+                bne     rr_r
+                inc     ap_n
+                ldaa    ap_n
+                cmpa    ap_mx
+                bcc     rr_r
+                ldab    ap_ln
+                subb    #4
+                stab    ap_ln
+                bcc     rr_b1
+rr_r:           ldaa    ap_n
+                rts
+
 ; ---- moving
 ; pl_move: the player by the stick, and his bounce (O_VX, O_VY: fading)
 pl_move:        ldaa    sq_st           ; (the game over: no car)
                 cmpa    #SQ_OVER
                 bne     pm_g0
                 jmp     kbd_read
-pm_g0:          ldx     #objs
+pm_g0:          tst     demo            ; (the demo: its time, SPACE)
+                beq     pm_g1
+                jsr     demo_tick
+pm_g1:          ldx     #objs
                 ldaa    O_ST,x
                 cmpa    #ST_LIVE
                 beq     pm_f0
@@ -841,6 +1142,10 @@ pm_f0:          jsr     kbd_read
                 std     pl_jx
                 std     pl_jy
                 ldab    joy
+                tst     demo            ; (the demo: the autopilot's stick)
+                beq     pm_f0b
+                jsr     autopilot
+pm_f0b:         ldx     #objs
                 tst     pl_bt           ; (bouncing: the stick off)
                 beq     pm_f0a
                 dec     pl_bt
@@ -4315,6 +4620,8 @@ as_go:          staa    as_h
                 staa    gm_score
                 ldaa    #1
                 staa    gm_dirty
+                tst     demo            ; (the demo's: not a high score)
+                bne     as_f1
                 ldaa    gm_score+2      ; (a new high score?)
                 suba    gm_high+2
                 ldaa    gm_score+1
@@ -4791,7 +5098,10 @@ credit:         inc     en_kills
 
 ; player_lost: the player's car crashed: a season's perfect bonus lost;
 ; a car from reserve (pl_new), or the game's over
-player_lost:    ldaa    #1
+player_lost:    tst     demo            ; (the demo's car crashed: the
+                beq     pll_f0          ; ... title)
+                jmp     title
+pll_f0:         ldaa    #1
                 staa    gm_died
                 tst     gm_res
                 beq     pll_over
@@ -5050,6 +5360,7 @@ OVER_T          equ     300             ; updates of GAME OVER, of the
 ATTRACT_T       equ     600             ; ... attract (10 s, 20 s)
 title:          sei
                 lds     #STACK_TOP
+                clr     demo
                 ldaa    #GFX_VDG        ; (summer's colors)
                 staa    vdg_shadow
                 staa    VDG
@@ -5223,12 +5534,25 @@ s_press:        fcc     "PRESS SPACE"
 
 ; attract_go: the attract: the road and the enemies, no car of his,
 ; PRESS SPACE in the column; a while, then the title
-attract_go:     ldx     #objs
-                ldaa    #ST_OFF
-                staa    O_ST,x
-                clr     O_VIS,x
-                ldaa    #SQ_OVER
-                staa    sq_st
+attract_go:     ldx     #objs           ; (the autopilot's car, where the
+                jsr     pl_new          ; ... road's clear ahead)
+                jsr     spawn_x
+                ldaa    #$FF
+                staa    demo
+                staa    ap_fk
+                clr     ap_k
+                clr     ap_run
+                clr     ap_run+1
+                clr     ap_run+2
+                ldaa    #1
+                staa    ap_rt
+                ldd     #0
+                std     ap_e
+                ldd     FRC             ; (its own drivers, its own road
+                oraa    #1              ; ... on from the first screen)
+                std     ai_seed
+                std     rd_seed
+                clr     sq_st
                 ldd     #ATTRACT_T
                 std     ov_t
                 jsr     msg_clear
