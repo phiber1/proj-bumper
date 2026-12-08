@@ -6107,9 +6107,13 @@ hn_b1:          stx     hn_p
                 ldab    #$21            ; (BRN: SPACE not looked at)
                 tst     hn_sp
                 beq     hn_f2
-                ldaa    KBD             ; (listening: SPACE up, then a
-                bita    #$08            ; ... press ends it; held from
-                bne     hn_f1           ; ... before, not a press)
+                jsr     kbd_read        ; (listening: SPACE or a stick's
+                ldaa    #$FF-$80        ; ... fire up, then a press ends
+                staa    P1DAT           ; ... it; held from before, not a
+                ldab    #$21            ; ... press.  The keyboard's
+                ldaa    joy             ; ... SPACE looked at all through
+                bita    #J_FIRE         ; ... the note too, the sticks'
+                beq     hn_f1           ; ... at each note)
                 tst     pl_fk
                 bne     hn_f2
                 bra     hn_rsp
