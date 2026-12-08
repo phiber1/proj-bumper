@@ -1657,6 +1657,7 @@ ee_f0c:         clrb
                 ldaa    #$FF
                 staa    O_VIS,x
                 clr     O_HIT,x
+                clr     O_PT,x          ; (a new car: nothing of his on it)
                                         ; (its own shape again)
                 jmp     en_shape
 ee_r2:          ldx     ob_q
