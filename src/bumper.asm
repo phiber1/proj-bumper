@@ -5476,10 +5476,10 @@ tl_b2:          ldd     #$5555          ; (dashes: 2 bytes in 4)
                 ldab    #56
                 jsr     big_text
                 ldx     #SCREEN+110*ROW_BYTES+5 ; the cars on the road
-                ldd     #shp_light
+                ldd     #shp_player
                 jsr     shape_put
                 ldx     #SCREEN+110*ROW_BYTES+11
-                ldd     #shp_player
+                ldd     #shp_light
                 jsr     shape_put
                 ldx     #SCREEN+110*ROW_BYTES+17
                 ldd     #shp_heavy
@@ -5487,6 +5487,18 @@ tl_b2:          ldd     #$5555          ; (dashes: 2 bytes in 4)
                 ldx     #SCREEN+110*ROW_BYTES+23
                 ldd     #shp_dropper
                 jsr     shape_put
+                ldaa    #COLOR_BYTE(CG_GREEN)   ; AN ABENE GAME under it
+                staa    bn_ink          ; ... (13 letters from byte 9,
+                ldx     #SCREEN+89*ROW_BYTES+9  ; ... slid 2 pixels on:
+                ldd     #s_maker        ; ... centered)
+                jsr     banner
+                ldaa    #14
+                staa    bt_p
+                ldaa    #$A0            ; (the water's color in)
+                staa    bt_mk
+                ldx     #SCREEN+89*ROW_BYTES+9
+                ldab    #10
+                jsr     nib_right
                 ldaa    #COLOR_BYTE(CG_YELLOW)  ; the high score
                 staa    bn_ink
                 jsr     tl_high
@@ -5638,14 +5650,18 @@ attract_go:     ldx     #objs           ; (the autopilot's car, where the
                 ldx     #TXT_AT(154,PF_BYTES+1)
                 ldd     #s_space2
                 jsr     txt_str2
-                ldx     #TXT_AT(140,PF_BYTES+1) ; (both slid 2 pixels on:
-                ldab    #28             ; ... centered in the column)
-; nib_right: X = a row's first byte, B = rows: 7 bytes of each slid right
-; 2 pixels (half a byte), the column's color carried in
+                ldaa    #7              ; (both slid 2 pixels on:
+                staa    bt_p            ; ... centered in the column)
+                ldaa    #ST_BG&$F0
+                staa    bt_mk
+                ldx     #TXT_AT(140,PF_BYTES+1)
+                ldab    #28
+; nib_right: X = a row's first byte, B = rows: bt_p bytes of each slid
+; right 2 pixels (half a byte), bt_mk's left pixels carried in
 nib_right:
 nr_row:         stab    bt_k
-                ldab    #ST_BG&$F0      ; (the column's color in)
-                ldaa    #7
+                ldab    bt_mk           ; (the color in)
+                ldaa    bt_p
                 staa    bt_n
 nr_b:           ldaa    0,x
                 staa    bt_c
@@ -5663,7 +5679,8 @@ nr_b:           ldaa    0,x
                 inx
                 dec     bt_n
                 bne     nr_b
-                ldab    #ROW_BYTES-7
+                ldab    #ROW_BYTES
+                subb    bt_p
                 abx
                 ldab    bt_k
                 decb
@@ -5988,6 +6005,8 @@ bn_b2:          ldx     bn_g            ; (each row, two lines: what's there
                 bra     bn_b1
 bn_r:           rts
 s_p1:           fcc     "PLAYER ONE"
+                fcb     0
+s_maker:        fcc     "AN ABENE GAME"
                 fcb     0
 ; horn: beep beep, each a dyad (G and B together: a car's horn); tune2
 ; plays any tune so (MCPHREAK's square tones): two phase counters, the
