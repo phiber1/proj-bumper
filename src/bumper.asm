@@ -2855,8 +2855,10 @@ cr_b1:          ldaa    O_ST,x
                 bne     cr_n1
                 tst     O_HIT,x
                 beq     cr_n1
-                tst     O_PT,x          ; (the player's doing: his)
-                beq     cr_f2
+                tst     O_PT,x          ; (the player's doing: his; but
+                beq     cr_f2           ; ... never where the road ended
+                jsr     rb_green        ; ... under it)
+                bcs     cr_f2
                 jsr     credit
 cr_f2:          jsr     en_boom         ; (a burst; another in a while)
 cr_n1:          ldab    #OB_SIZE
@@ -2894,6 +2896,48 @@ cr_f3:          ldab    #PF_BYTES
                 ldx     #DROP
                 jmp     en_boom
 cr_r:           rts
+
+; rb_green: X = a car (kept): carry set if the road just behind it is
+; green under both its edges: it drove off the road's end (the open
+; road's, a path's break or end), not shoved off the side
+rb_green:       ldab    O_Y,x           ; (the line 2 below its bottom)
+                addb    #CAR_H+2-YOFF
+                cmpb    #LINES-1
+                bls     rg_f1
+                ldab    #LINES-1
+rg_f1:          pshx
+                jsr     pat_line
+                ldab    #PF_BYTES
+                mul
+                addd    #pat_all
+                std     cg_t
+                pulx
+                ldab    O_X,x           ; (its left edge's byte)
+                lsrb
+                lsrb
+                pshx
+                ldx     cg_t
+                abx
+                ldaa    0,x
+                pulx
+                tsta
+                bne     rg_no
+                ldab    O_X,x           ; (its right edge's)
+                addb    O_W,x
+                decb
+                lsrb
+                lsrb
+                pshx
+                ldx     cg_t
+                abx
+                ldaa    0,x
+                pulx
+                tsta
+                bne     rg_no
+                sec
+                rts
+rg_no:          clc
+                rts
 
 s_crash:        fcc     "CRASH"
                 fcb     0
