@@ -25,7 +25,7 @@ a one-page guide to the game.
 | SPACE | jump (you can steer while you're in the air) |
 
 A joystick works too: through a PiKey-10 (it sends the same keys), or
-in either port of an Alice/Extension Multiport.
+in either port of an Alice Multiport.
 
 **The road:** each season starts on a long open road with enemy cars
 that keep pace with you and try to bump you off. The light cars are easy
