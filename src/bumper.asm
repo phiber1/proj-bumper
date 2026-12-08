@@ -5182,12 +5182,43 @@ attract_go:     ldx     #objs
                 std     ov_t
                 jsr     msg_clear
                 jsr     alert_col
-                ldx     #TXT_AT(140,PF_BYTES+2)
+                ldx     #TXT_AT(140,PF_BYTES+1)
                 ldd     #s_press2
                 jsr     txt_str2
-                ldx     #TXT_AT(154,PF_BYTES+2)
+                ldx     #TXT_AT(154,PF_BYTES+1)
                 ldd     #s_space2
-                jmp     txt_str2
+                jsr     txt_str2
+                ldx     #TXT_AT(140,PF_BYTES+1) ; (both slid 2 pixels on:
+                ldab    #28             ; ... centered in the column)
+; nib_right: X = a row's first byte, B = rows: 7 bytes of each slid right
+; 2 pixels (half a byte), the column's color carried in
+nib_right:
+nr_row:         stab    bt_k
+                ldab    #ST_BG&$F0      ; (the column's color in)
+                ldaa    #7
+                staa    bt_n
+nr_b:           ldaa    0,x
+                staa    bt_c
+                lsra
+                lsra
+                lsra
+                lsra
+                aba                     ; (the carried pixels, left)
+                staa    0,x
+                ldab    bt_c            ; (this byte's right pixels: the
+                aslb                    ; ... next's left)
+                aslb
+                aslb
+                aslb
+                inx
+                dec     bt_n
+                bne     nr_b
+                ldab    #ROW_BYTES-7
+                abx
+                ldab    bt_k
+                decb
+                bne     nr_row
+                rts
 s_press2:       fcc     "PRESS"
                 fcb     0
 s_space2:       fcc     "SPACE"
