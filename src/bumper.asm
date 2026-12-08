@@ -1075,7 +1075,7 @@ snd_up:                                 ; (five notes up through the climb:
                 BEEP    1,670
                 fcb     1,SND_REST
                 fdb     FRAME_CYCLES,0
-                BEEP    3,560           ; (and a high one at the top, till
+                BEEP    3,605           ; (and a high one at the top, F#5, till
                 fcb     0               ; ... the notes down begin)
 snd_down:                               ; (and five down to the landing)
                 BEEP    1,670
@@ -5436,31 +5436,52 @@ sr_b2:          ldaa    #$FF
 sr_r:           rts
 ; spawn_x: X = the player's car: its x on a road at its line (the wide
 ; road's middle, or a path's)
-spawn_x:        ldab    O_Y,x
-                subb    #YOFF-CAR_H/2
+spawn_x:        ldab    O_Y,x           ; X = his car: the candidate x
+                subb    #YOFF-CAR_H/2   ; ... with the longest road ahead
+                stab    bt_r            ; ... (the first clear to the top
+                clr     bt_p            ; ... of the screen; none: the
+                ldx     #spawn_t        ; ... longest; none at all: the
+                stx     bt_a            ; ... middle), not a scrap of road
+                stx     cg_d            ; ... before a gap
+                ldaa    #4
+                staa    bt_k
+sx_b1:          ldab    bt_r            ; (this x: up the screen from his
+                stab    bt_l            ; ... line, 4 lines a step, while
+                clr     bt_n            ; ... its middle's byte is road)
+sx_b2:          ldab    bt_l
                 jsr     pat_line
                 ldab    #PF_BYTES
                 mul
                 addd    #pat_all
                 std     cg_t
-                ldaa    #4
-                staa    cg_w
-                ldx     #spawn_t
-sx_b1:          stx     cg_d
-                ldab    0,x             ; (this x: its middle's byte green?)
+                ldx     cg_d
+                ldab    0,x
                 addb    #W_PLAYER/2
                 lsrb
                 lsrb
                 ldx     cg_t
                 abx
-                ldaa    0,x
+                tst     0,x
+                bne     sx_end
+                inc     bt_n
+                ldab    bt_l
+                subb    #4
+                stab    bt_l
+                bcc     sx_b2
+                ldx     cg_d            ; (road to the top: this one)
+                bra     sx_ok
+sx_end:         ldaa    bt_n            ; (the longest yet?)
+                cmpa    bt_p
+                bls     sx_nx
+                staa    bt_p
                 ldx     cg_d
-                tsta
-                beq     sx_ok
+                stx     bt_a
+sx_nx:          ldx     cg_d
                 inx
-                dec     cg_w
+                stx     cg_d
+                dec     bt_k
                 bne     sx_b1
-                ldx     #spawn_t        ; (none: the middle)
+                ldx     bt_a
 sx_ok:          ldaa    0,x
                 ldx     #objs
                 clrb
