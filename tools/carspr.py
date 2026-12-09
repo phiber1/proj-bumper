@@ -90,22 +90,22 @@ CARS = {
         ".....",
     ],
     "boom1": [                  # a car crashed: a burst, two frames
-        "..Y..Y..",
-        ".YRYYRY.",
-        "..RYYR..",
-        "YYRRRRYY",
-        "..RYYR..",
-        ".YRYYRY.",
-        "..Y..Y..",
+        "..R..Y..",             # (a yellow core, ragged red flames: not
+        "Y.RYR..R",             # ... symmetric, so no letter shows in it)
+        ".RYYYR..",
+        "RYYYYYRY",
+        "..RYYYR.",
+        "R..RYR.Y",
+        "..Y..R..",
     ],
-    "boom2": [
-        "Y..R...Y",
-        ".R.YY.R.",
-        "..YRRY..",
-        "RYR..RYR",
-        "..YRRY..",
-        ".R.YY.R.",
-        "Y..R...Y",
+    "boom2": [                  # (breaking up)
+        "Y..R..Y.",
+        "..Y...RY",
+        "R..RYR..",
+        ".YR..RY.",
+        "..RYR..R",
+        "YR...Y..",
+        ".Y..R..Y",
     ],
 }
 # the player's car in the air (a jump): bigger, two sizes; each art row
