@@ -130,6 +130,7 @@ sp_r            rmb     1
 bn_ink          rmb     1               ; banner: its ink
 at_flag         rmb     1               ; the next restart: the attract's
 ov_t            rmb     2               ; GAME OVER: updates till the title
+upd             rmb     1               ; updates (2 each: for turns taken)
 demo            rmb     1               ; the attract's demo: the autopilot
 ap_fk           rmb     1               ; ... drives ($FF); SPACE held,
 ap_k            rmb     1               ; ... the lane looked at next, each
@@ -423,10 +424,13 @@ rs_f2:
 loop:
 lp_w:           ldaa    frame_count     ; 30 frames a second: each update
                 suba    rd_next         ; ... two ticks after the last began
-                bmi     lp_w            ; ... (however long its work took,
-                ldaa    rd_next         ; ... up to two frames)
+                bmi     lp_w            ; ... (if it ran late, from now: a
+                ldaa    frame_count     ; ... late update is seen as a
+                adda    #2              ; ... slowdown where it happens, not
+                staa    rd_next         ; ... made up by quick ones after)
+                ldaa    upd             ; (the turns' count)
                 adda    #2
-                staa    rd_next
+                staa    upd
                 if      DEBUG
                 ldd     FRC
                 std     rd_t0
@@ -484,7 +488,7 @@ lp_end:                                 ; (the picture whole here)
 
 ; keys: 1 to 6 set the road's speed
 keys:
-                ldaa    rd_next         ; (every 8th update)
+                ldaa    upd             ; (every 8th update)
                 anda    #14
                 beq     ky_go
                 rts
@@ -1736,7 +1740,7 @@ path_mid:       fcb     16, 46, 76      ; the paths' middles (pixels)
 en_drive:       tst     O_PT,x          ; (his touch wearing off)
                 beq     ed_m00
                 dec     O_PT,x
-ed_m00:         ldab    rd_next         ; (it thinks every second update,
+ed_m00:         ldab    upd             ; (it thinks every second update,
                 lsrb                    ; ... the enemies taking turns: it
                 eorb    O_IX,x          ; ... only moves between)
                 lsrb
@@ -1797,7 +1801,7 @@ ed_f3a:         staa    cx_i
                 ldab    O_W,x           ; ... run its center's on, a few
                 lsrb                    ; ... lines up)
                 aba
-                ldab    rd_next         ; (looked at every 4th update)
+                ldab    upd             ; (looked at every 4th update)
                 addb    O_IX,x
                 andb    #3
                 bne     ed_f4a
@@ -4972,7 +4976,7 @@ mc_b1:          ldaa    #ST_BG
 ; queue): three quick beeps (once a section), and the sign flashing in
 ; the column while it is
 WARN_ROWS       equ     240
-warn:           ldaa    rd_next         ; (looked at every second update)
+warn:           ldaa    upd             ; (looked at every second update)
                 anda    #2
                 beq     wr_s0
                 clr     wr_on
@@ -5052,7 +5056,7 @@ wr_nx:          ldab    wr_q
 wr_sign:        clrb                    ; the sign: shown (flashing) or not
                 tst     wr_on
                 beq     ws_f1
-                ldab    rd_next
+                ldab    upd
                 andb    #8
 ws_f1:          cmpb    wr_shown
                 beq     ws_r
