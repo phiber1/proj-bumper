@@ -1441,42 +1441,13 @@ BEEP            macro   frames,half
                 fcb     frames,SND_TONE
                 fdb     half,0
                 endm
-; the steps: up, then down
-snd_up:                                 ; (five notes up through the climb:
-                                        ; ... 4 updates each)
-                BEEP    1,1200
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,1010
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,900
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,800
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,670
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    3,605           ; (and a high one at the top, F#5, till
-                fcb     0               ; ... the notes down begin)
-snd_down:                               ; (and five down to the landing)
-                BEEP    1,670
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,800
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,900
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,1010
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
-                BEEP    1,1200
-                fcb     1,SND_REST
-                fdb     FRAME_CYCLES,0
+; the jump's sound: a glide up through the climb, a glide down to the
+; landing (the engine's slide: the half-period swept each update)
+snd_up:         fcb     13,SND_TONE     ; (up: 1200 to the top, ~600, F#5,
+                fdb     1200,-46        ; ... 13 updates)
+                fcb     0
+snd_down:       fcb     10,SND_TONE     ; (down: back from the top, 10
+                fdb     605,60          ; ... updates)
                 fcb     0
 
 ; clamp_x: D = x (8.8) within 0 to X_MAX (an overflow left: 0)
