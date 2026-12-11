@@ -1445,6 +1445,8 @@ BEEP            macro   frames,half
 ; landing (the engine's slide: the half-period swept each update)
 snd_up:         fcb     13,SND_TONE     ; (up: 1200 to the top, ~600, F#5,
                 fdb     1200,-46        ; ... 13 updates)
+                fcb     12,SND_TONE     ; (the top held till the glide down
+                fdb     605,0           ; ... takes over)
                 fcb     0
 snd_down:       fcb     20,SND_TONE     ; (down: back from the top, all
                 fdb     605,30          ; ... the way to the road: begun
